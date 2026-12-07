@@ -10,6 +10,22 @@
     --accent:#39d98a; --accent2:#ffb020; --bad:#ff7a7a; --line:#2c3a66; --radius:16px;
     --phone:#0d1330; --bubble:#232f52; --bubbleme:#14532d;
   }
+  body.rm *, body.rm *::before, body.rm *::after{animation:none!important;transition:none!important}
+  body.pf{font-family:"Segoe UI",Verdana,Geneva,sans-serif;letter-spacing:.03em}
+  body.hc{--muted:#ddd9f5;--line:#6f6aa8;--bubble:#2e3d75}
+  #phoneEl{border-color:var(--casec,#39498a)}
+  #phoneEl[data-wp="sunset"] .homewrap{background:linear-gradient(160deg,#b3541e 0%,#3d1430 70%)}
+  #phoneEl[data-wp="forest"] .homewrap{background:linear-gradient(160deg,#1d6a4a 0%,#0c2436 70%)}
+  #phoneEl[data-wp="bubblegum"] .homewrap{background:linear-gradient(160deg,#a13d8c 0%,#2a1050 70%)}
+  #phoneEl[data-wp="archive"] .homewrap{background:linear-gradient(160deg,#4a3d8f 0%,#171233 70%)}
+  .phonesticker{position:absolute;top:44px;right:10px;font-size:1.3rem;z-index:5;transform:rotate(12deg)}
+  .swatch{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);cursor:pointer;padding:0}
+  .swatch[aria-pressed="true"]{border-color:var(--accent)}
+  .typefield{position:relative;height:290px;background:#0a0f22;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}
+  .typeword{position:absolute;font-weight:bold;color:var(--ink);background:var(--panel2);border:1.5px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap}
+  .dayphoto{margin:10px 14px}
+  .dayphoto img{width:100%;border-radius:12px;border:2px solid var(--line);display:block}
+  .dayphoto .cap{font-size:.85rem;color:var(--muted);margin-top:4px}
   *{box-sizing:border-box}
   html{font-size:18px}
   html.large-text{font-size:21px}
@@ -177,8 +193,37 @@
         <button id="phIos" aria-pressed="true">📱 iPhone</button>
         <button id="phAndroid" aria-pressed="false">🤖 Android</button>
       </div>
+      <label>Make it yours — wallpaper</label>
+      <div class="seg" role="group" aria-label="Wallpaper">
+        <button data-wp="midnight" aria-pressed="true">🌌 Midnight</button>
+        <button data-wp="sunset" aria-pressed="false">🌅 Sunset</button>
+        <button data-wp="forest" aria-pressed="false">🌲 Forest</button>
+        <button data-wp="bubblegum" aria-pressed="false">🫧 Bubblegum</button>
+      </div>
+      <label>Phone case color</label>
+      <div class="seg" role="group" aria-label="Case color" id="caseSeg">
+        <button class="swatch" data-case="black" style="background:#111" aria-pressed="true" aria-label="Black case"></button>
+        <button class="swatch" data-case="blue" style="background:#274b9f" aria-pressed="false" aria-label="Blue case"></button>
+        <button class="swatch" data-case="purple" style="background:#6a3da1" aria-pressed="false" aria-label="Purple case"></button>
+        <button class="swatch" data-case="mint" style="background:#2e9e77" aria-pressed="false" aria-label="Mint case"></button>
+      </div>
+      <label>Comfort settings</label>
+      <div class="seg" role="group" aria-label="Comfort settings">
+        <button id="rmBtn" aria-pressed="false">🎞️ Reduce motion</button>
+        <button id="pfBtn" aria-pressed="false">🔤 Plain font</button>
+        <button id="hcBtn" aria-pressed="false">◐ High contrast</button>
+      </div>
       <div class="btn-row">
         <button class="btn" id="startBtn">▶ Start the week</button>
+      </div>
+      <div style="margin-top:18px;border-top:2px solid var(--line);padding-top:14px">
+        <h3 style="margin:.2em 0">🎁 Played The Lost Server?</h3>
+        <p class="muted">Finish that game and it hands you a code. Enter it here (with the same name) and your phone gets a sticker from the Archive.</p>
+        <div class="btn-row"><input type="text" id="crossIn" placeholder="LS-…" style="flex:1"><button class="btn secondary" id="crossBtn" type="button">Apply code</button></div>
+        <p class="muted" id="crossMsg"></p>
+      </div>
+      <div style="margin-top:10px">
+        <p class="muted" style="font-size:.85rem">Teacher? <button class="btn secondary" id="teacherBtn" type="button" style="padding:2px 10px">Open the teacher key</button> <input type="text" id="teacherCode" placeholder="code" style="width:110px"></p>
       </div>
       <div style="margin-top:18px;border-top:2px solid var(--line);padding-top:14px">
         <h3 style="margin:.2em 0">🔁 Switching devices?</h3>
@@ -227,6 +272,17 @@
   </section>
 
   <!-- FINISH -->
+  <section id="screenTeacher" class="screen hidden">
+    <div class="card">
+      <h2>🔑 Teacher key — The Upstander</h2>
+      <p><strong>The week:</strong> Mon — Riley posts Casey's lunch photo in the group chat. Tue — Casey asks Riley to delete it; Riley screenshots Casey's private message and posts it to PicFeed. Wed night — a frightening post; the player must get an adult moving (or call). Thu — fallout, Alvarez's email, PicFeed moderation shift. Fri — resolution at lunch. Casey always ends safe; the meters and recap carry the lesson.</p>
+      <p><strong>The five definitions</strong> (taught verbatim in the Field Guide): Bystander, Upstander, Cyberbullying, Doxing, Report.</p>
+      <p><strong>Routes that stop the post (Tue):</strong> report inside PicFeed · email an adult from School Mail (Alvarez / Donofrio / Principal Reyes; attaching the screenshot counts double) · DM Casey first for support, then one of the two stopping routes. Support alone doesn't take a post down — the game says so.</p>
+      <p><strong>Grading (best week counts):</strong> the finish screen shows stars — 4★ = completed, Casey ❤️ ≥7, evidence kept, and a stopping route taken · 3★ = ❤️ 4–6 · 2★ = completed on any path. Students turn in a screenshot of the finish screen; the personal seal is computed from the student's name, so a copied screenshot won't match. The best week is labelled on the finish screen as the one to turn in.</p>
+      <p><strong>Free time:</strong> the fun apps lock after 7 continuous minutes away from the story; 3 taps of story progress unlock them. Arcade bests and leaderboards live on the device only.</p>
+      <div class="btn-row"><button class="btn secondary" id="teacherBack" type="button">‹ Back</button></div>
+    </div>
+  </section>
   <section id="screenFinish" class="hidden">
     <div class="card" style="text-align:center">
       <div style="font-size:3rem" aria-hidden="true">🛡️🎉</div>
@@ -532,7 +588,7 @@ const Snd = {
 const SAVE_KEY="upstanderGameV3";
 let S=null;
 function freshState(){ return { name:"", textSize:"std", sound:true, startedAt:null, finishedAt:null,
-  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null, cruel:0, fastPicks:0, choiceAt:0, phone:"ios", view:"home", locked:false, lockProgress:0, readThreads:{}, readMail:{}, mailReplies:{}, mailOpen:null }; }
+  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null, cruel:0, fastPicks:0, choiceAt:0, phone:"ios", view:"home", locked:false, lockProgress:0, readThreads:{}, readMail:{}, mailReplies:{}, mailOpen:null, wallpaper:"midnight", caseColor:"black", sticker:false, reduceMotion:false, plainFont:false, hiContrast:false, caseyPinged:false }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return freshState(); const f=freshState(); const d=JSON.parse(raw); const out=Object.assign(f,d); out.flags=d.flags||{}; out.shown=d.shown||[]; out.log=d.log||[]; out.guide=d.guide||[]; return out; }catch(e){ return freshState(); } }
 S=load();
@@ -575,9 +631,9 @@ function render(){
   $("sbDay").textContent=d.day.slice(0,3);
   $("sbHeart").textContent=S.heart;
   $("sbTrust").textContent=S.trust;
-  if(S.dayDone || S.view==="home"){ renderHome(); return; }
+  if(S.view==="home" || (S.dayDone && S.view==="app")){ renderHome(); return; }
   if(S.view==="peekPhotos"){ renderPeekPhotos(); return; }
-  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga","vidtube","vidplay","threads","inbox","mailread"].includes(S.view)){ renderAppScreen(S.view); return; }
+  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga","typing","vidtube","vidplay","threads","inbox","mailread"].includes(S.view)){ renderAppScreen(S.view); return; }
   const sc=curScene();
   $("sbClock").textContent=(sc&&sc.clock)||d.clock;
   const body=$("phoneBody");
@@ -609,7 +665,7 @@ function renderHome(){
     const id=b.dataset.app; Snd.click();
     if(S.locked && FUN_APPS.includes(id)){ const n=$("homeNote"); if(n) n.textContent="🔒 Locked — Casey's week first. Tap the app with the red badge."; showNotif({ app:"🔒 PHONE CHECK", text:"Finish your project first — Casey's week is waiting. A few taps of the story and the fun apps unlock.", urgent:true, action:()=>{ if(badgeApp){ S.view="app"; save(); render(); } } }); return; }
     if(["guide","music","weather","games","calendar","calc","vidtube"].includes(id)){ S.view=id; save(); render(); return; }
-    if(S.dayDone) return;
+    if(S.dayDone && !S.finishedAt) return;
     if(id===badgeApp){ S.view="app"; save(); render(); }
     else if(id==="photos"){ S.view="peekPhotos"; save(); render(); }
     else if(id==="messages"){ S.view="threads"; save(); render(); }
@@ -621,7 +677,8 @@ function renderPeekPhotos(){
   $("sbClock").textContent=curDay().clock;
   $("phoneBody").innerHTML=`<div class="apphead"><button class="pbtn" id="peekBack">‹ Home</button><div><div class="who">📷 Photos</div><div class="sub">your camera roll</div></div></div>
     ${itemHTML({k:"gallery"})}
-    <p class="muted" style="padding:0 14px 14px">${S.flags.evidence? "That screenshot is your evidence. It only exists because you saved it." : "Photos you save live here."}</p>`;
+    <p class="muted" style="padding:0 14px 14px">${S.flags.evidence? "That screenshot is your evidence. It only exists because you saved it." : "Photos you save live here."}</p>
+    ${DAY_PHOTOS.filter(ph=> S.day>ph.day || S.finishedAt).map(ph=>`<div class="dayphoto"><img src="${ph.src}" alt="${esc(ph.alt)}"><div class="cap">${esc(ph.cap)}</div></div>`).join("")}`;
   $("advanceBtn").classList.add("hidden");
   $("peekBack").addEventListener("click",()=>{ S.view="home"; save(); Snd.click(); render(); });
 }
@@ -858,7 +915,7 @@ function renderAppScreen(view){
   } else if(view==="games"){
     body.innerHTML=appHead("🎮","Games","the distraction arcade")+
     `<div class="appscreen"><p class="muted" style="margin-top:0">Warning: these are extremely good at eating a study hall.</p>
-     ${[["bubblepop","🫧","Bubble Pop","Sam's high score: 41"],["snake","🐍","Snake","the classic — eat, grow, don't bite yourself"],["pacman","🟡","Maze Muncher","a Pac-Man clone: clear the maze, dodge the ghosts"],["galaga","🚀","Star Defender","a Galaga clone: hold the line, pilot"]].map(g=>`<button class="trackrow" data-game="${g[0]}"><span>${g[1]} ${g[2]}</span><span class="muted" style="font-size:.82rem">${g[3]}</span></button>`).join("")}
+     ${[["bubblepop","🫧","Bubble Pop","Sam's high score: 41"],["snake","🐍","Snake","the classic — eat, grow, don't bite yourself"],["pacman","🟡","Maze Muncher","a Pac-Man clone: clear the maze, dodge the ghosts"],["galaga","🚀","Star Defender","a Galaga clone: hold the line, pilot"],["typing","⌨️","Word Rain","typing practice — zap the falling words before they land"]].map(g=>`<button class="trackrow" data-game="${g[0]}"><span>${g[1]} ${g[2]}</span><span class="muted" style="font-size:.82rem">${g[3]}</span></button>`).join("")}
      <p class="muted">Keyboard works too: arrow keys / WASD, space to fire in Star Defender.</p></div>`;
     body.querySelectorAll("[data-game]").forEach(b=>b.addEventListener("click",()=>{ S.view=b.dataset.game; save(); Snd.click(); render(); }));
   } else if(view==="bubblepop"){
@@ -875,6 +932,16 @@ function renderAppScreen(view){
       b.addEventListener("click",()=>{ popScore++; Snd.tone(900+Math.random()*500,0,0.08,"sine",0.08); b.remove(); const ps=$("popScore"); if(ps) ps.textContent=popScore; if(popScore>best) localStorage.setItem("upstanderBubbleBest", String(popScore)); });
       area.appendChild(b); };
     spawn(); POP_IV=setInterval(spawn, 850);
+  } else if(view==="typing"){
+    body.innerHTML=appHead("⌨️", "Word Rain", "typing practice")+
+    `<p class="muted" style="margin-top:0">Words rain down. Type a word exactly and press nothing — it zaps the moment it matches. Three misses and the storm wins. This week's lesson words are in the rain.</p>
+     <div id="typeScore" style="padding:0 2px 6px"></div>
+     <div class="typefield" id="typeField"></div>
+     <input type="text" id="typeIn" placeholder="Type the falling words…" autocomplete="off" autocapitalize="off" style="width:100%;box-sizing:border-box">
+     <div id="typeBoard">${boardHTML("typing")}</div>`;
+    wireHome(body);
+    startTyping();
+    const ti=$("typeIn"); if(ti) ti.focus();
   } else if(view==="snake"){
     body.innerHTML=appHead("🐍","Snake","")+
     `<div class="appscreen"><p style="text-align:center">Score: <strong id="snkScore">0</strong> · Best: <strong>${+(localStorage.getItem("upstanderSnakeBest")||0)}</strong></p>
@@ -904,7 +971,7 @@ function renderAppScreen(view){
     const storyRow = sc && appIdOf(sc)==="messages"? `<button class="trow" data-story="1"><span class="tdot" style="background:#e5484d"></span><span><span class="tname">📌 ${esc(sc.app)}</span><br><span class="tprev">Casey's week continues here — tap to jump back in</span></span></button>` : "";
     body.innerHTML=appHead("💬","Messages","your threads")+
     `<div class="appscreen">${storyRow}
-     ${THREAD_ORDER.map(k=>{ const t=FLAVOR_THREADS[k]; const un=!threadRead(k); return `<button class="trow ${un? "unread":""}" data-thread="${k}">${un? '<span class="tdot"></span>' : '<span style="flex:none;width:11px"></span>'}<span><span class="tname">${esc(t.title)}</span> <span class="muted">· ${THREAD_TIME[k]}</span><br><span class="tprev">${esc(t.msgs[t.msgs.length-1].startsWith("» ")? "You: "+t.msgs[t.msgs.length-1].slice(2) : t.msgs[t.msgs.length-1])}</span></span></button>`; }).join("")}
+     ${(S.finishedAt? ["casey"].concat(THREAD_ORDER) : THREAD_ORDER).map(k=>{ const t= k==="casey"? { title:"Casey", msgs:["thanks for this week 💚"] } : FLAVOR_THREADS[k]; const un=!threadRead(k); return `<button class="trow ${un? "unread":""}" data-thread="${k}">${un? '<span class="tdot"></span>' : '<span style="flex:none;width:11px"></span>'}<span><span class="tname">${esc(t.title)}</span> <span class="muted">· ${THREAD_TIME[k]}</span><br><span class="tprev">${esc(t.msgs[t.msgs.length-1].startsWith("» ")? "You: "+t.msgs[t.msgs.length-1].slice(2) : t.msgs[t.msgs.length-1])}</span></span></button>`; }).join("")}
      <p class="muted">Real phones are messy. So is this one.</p></div>`;
     wireHome(body);
     const sb=body.querySelector("[data-story]"); if(sb) sb.addEventListener("click",()=>{ S.view="app"; save(); Snd.click(); render(); });
@@ -943,7 +1010,7 @@ function renderAppScreen(view){
     $("vidBack").addEventListener("click",()=>{ S.view="vidtube"; save(); render(); });
   } else if(view==="flavor"){
     if(flavorKey && THREAD_ORDER.includes(flavorKey) && !S.readThreads[flavorKey]){ S.readThreads[flavorKey]=true; save(); }
-    const F=FLAVOR_THREADS[flavorKey]||FLAVOR_THREADS.mom;
+    const F= flavorKey==="casey"? buildCaseyThread() : (FLAVOR_THREADS[flavorKey]||FLAVOR_THREADS.mom);
     body.innerHTML=appHead(F.icon.split(" ")[0], F.title, "just now")+
     `<div class="thread">${F.msgs.map(m=> m.startsWith("» ")? `<div class="msg me"><div class="from">You</div>${esc(m.slice(2))}</div>` : `<div class="msg"><div class="from">${esc(F.title)}</div>${esc(m)}</div>`).join("")}
      <div id="flavorMine"></div></div>
@@ -970,8 +1037,35 @@ $("anRecents").addEventListener("click",()=>{ if(POP_IV){ clearInterval(POP_IV);
 /* ============ ARCADE ENGINES ============ */
 const DIRS={ up:{x:0,y:-1}, down:{x:0,y:1}, left:{x:-1,y:0}, right:{x:1,y:0} };
 function wireDpad(fn){ document.querySelectorAll("[data-dir]").forEach(b=>{ b.addEventListener("pointerdown",e=>{ e.preventDefault(); fn(b.dataset.dir); }); b.addEventListener("click",()=>fn(b.dataset.dir)); }); }
-let SNK=null, PAC=null, GAL=null;
-function stopGames(){ [SNK,PAC,GAL].forEach(g=>{ if(g&&g.iv) clearInterval(g.iv); if(g&&g.raf) cancelAnimationFrame(g.raf); }); SNK=null; PAC=null; GAL=null; }
+let SNK=null, PAC=null, GAL=null, TYP=null;
+function stopGames(){ [SNK,PAC,GAL].forEach(g=>{ if(g&&g.iv) clearInterval(g.iv); if(g&&g.raf) cancelAnimationFrame(g.raf); }); SNK=null; PAC=null; GAL=null; if(TYP&&TYP.iv) clearInterval(TYP.iv); if(TYP&&TYP.spawn) clearInterval(TYP.spawn); TYP=null; }
+const TYPE_WORDS=["bystander","upstander","report","evidence","screenshot","message","friend","school","lunch","phone","kind","brave","listen","notice","support","include","respect","safety","online","poster","hallway","friday","trust","empathy","courage","digital","citizen","private","delete","share","think","pause","casey","stand","speak","help"];
+function startTyping(){
+  const field=$("typeField"); if(!field) return;
+  if(TYP){ if(TYP.iv) clearInterval(TYP.iv); if(TYP.spawn) clearInterval(TYP.spawn); }
+  TYP={ words:[], score:0, lives:3, speed:0.55, over:false };
+  field.innerHTML="";
+  const upd=()=>{ const s=$("typeScore"); if(s) s.textContent="Words: "+TYP.score+" · ❤️ ".repeat(0)+"Lives: "+"❤️".repeat(TYP.lives); };
+  upd();
+  const spawn=()=>{ if(!TYP||TYP.over) return; const w=TYPE_WORDS[Math.floor(Math.random()*TYPE_WORDS.length)];
+    const el=document.createElement("span"); el.className="typeword"; el.textContent=w; el.style.left=(4+Math.random()*62)+"%"; el.style.top="0px"; field.appendChild(el);
+    TYP.words.push({ w, y:0, el }); };
+  spawn();
+  TYP.spawn=setInterval(spawn, 1700);
+  TYP.iv=setInterval(()=>{ if(!TYP||S.view!=="typing"){ stopGames(); return; }
+    TYP.words.forEach(o=>{ o.y+=TYP.speed; o.el.style.top=o.y+"px"; });
+    for(let i=TYP.words.length-1;i>=0;i--){ if(TYP.words[i].y>258){ TYP.words[i].el.remove(); TYP.words.splice(i,1); TYP.lives--; Snd.bad(); upd();
+      if(TYP.lives<=0){ TYP.over=true; clearInterval(TYP.iv); clearInterval(TYP.spawn);
+        const prev=+(localStorage.getItem("upstanderTypeBest")||0); if(TYP.score>prev) localStorage.setItem("upstanderTypeBest", TYP.score);
+        const st=$("typeScore"); if(st) st.innerHTML="Game over — you zapped <strong>"+TYP.score+"</strong> words. <button class=\"btn secondary\" id=\"typeAgain\">Play again</button>";
+        const b=$("typeBoard"); if(b) b.innerHTML=boardHTML("typing");
+        const ag=$("typeAgain"); if(ag) ag.addEventListener("click",()=>{ startTyping(); const inp=$("typeIn"); if(inp){ inp.value=""; inp.focus(); } });
+      } } }
+  }, 50);
+  const inp=$("typeIn");
+  if(inp){ inp.oninput=()=>{ if(!TYP||TYP.over) return; const v=inp.value.trim().toLowerCase(); const i=TYP.words.findIndex(o=>o.w===v);
+    if(i>=0){ TYP.words[i].el.remove(); TYP.words.splice(i,1); TYP.score++; TYP.speed=0.55+TYP.score*0.02; inp.value=""; Snd.good(); upd(); } }; }
+}
 function ctxOf(id){ try{ const cv=$(id); return cv&&cv.getContext? cv.getContext("2d") : null; }catch(e){ return null; } }
 
 /* ---- Snake ---- */
@@ -1100,7 +1194,8 @@ const BOARDS = {
   bubblepop: { key:"upstanderBubbleBest", rows:[["Sam",41],["Riley",33],["Jordan",27],["Casey",19]] },
   snake: { key:"upstanderSnakeBest", rows:[["Sam",18],["Jordan",12],["Riley",9],["Casey",4]] },
   pacman: { key:"upstanderPacBest", rows:[["Sam",1240],["Riley",980],["Jordan",860],["Casey",350]] },
-  galaga: { key:"upstanderGalBest", rows:[["Jordan",2150],["Sam",1800],["Riley",1250],["Casey",600]] }
+  galaga: { key:"upstanderGalBest", rows:[["Jordan",2150],["Sam",1800],["Riley",1250],["Casey",600]] },
+  typing: { key:"upstanderTypeBest", rows:[["Jordan",15],["Sam",12],["Riley",9],["Casey",7]] }
 };
 function boardHTML(game){
   const B=BOARDS[game]; if(!B) return "";
@@ -1119,9 +1214,30 @@ const SBEMAILS = [
 let vidEp=0;
 
 
+const DAY_PHOTOS = [
+  { day:1, src:"assets/hallway.jpg", alt:"The school hallway, with a kindness poster reading YOU BELONG HERE", cap:"Tuesday — the hallway poster. Somebody in art club made it in October." },
+  { day:3, src:"assets/cafeteria.jpg", alt:"The school cafeteria, empty, in afternoon light", cap:"Thursday — the cafeteria after the lunch rush. Quieter than Monday." },
+  { day:4, src:"assets/friday-table.jpg", alt:"Two lunch trays side by side by a sunny window, one with a cupcake", cap:"Friday — room at the table." }
+];
+
 /* ============ INBOX LIFE: threads + school mail ============ */
 const THREAD_ORDER = ["mom","dad","grandma","sam","jordan","study"];
-const THREAD_TIME = { mom:"4:12 PM", dad:"Yesterday", grandma:"Tue", sam:"3:48 PM", jordan:"2:15 PM", study:"1:03 PM" };
+const THREAD_TIME = { mom:"4:12 PM", dad:"Yesterday", grandma:"Tue", sam:"3:48 PM", jordan:"2:15 PM", study:"1:03 PM", casey:"Sat" };
+function buildCaseyThread(){
+  const first=(S.name||"friend").split(/\s+/)[0];
+  const opener = S.cruel>0 ? "hey. i'm not going to pretend the laughing didn't sting. but you showed up when it counted this week, and i noticed. thank you."
+    : S.heart>=7 ? "hey. i just wanted to say thanks. this week could have gone so much worse, and it didn't, and a lot of that was you."
+    : (S.flags.reported||S.flags.emailedAdult) ? "hey. ms. alvarez said someone actually did something about the post. pretty sure i know who. thank you."
+    : "hey. week's over. thanks for being around. it helped more than you know.";
+  return { icon:"💚 Casey", title:"Casey", msgs:[ opener,
+    "mom made me put my phone in a drawer last night. honestly? best sleep since sunday",
+    "also. i ate lunch today like a completely normal person. tray: regular. growth 📈",
+    "riley sits two tables away now. that's fine. that's the right distance for now" ],
+    chips:["You'd do the same for me", "Anytime. Really."],
+    reply:"i know. that's kind of the whole point, isn't it — " + first + ", you're good people",
+    chips2:["See you Monday", "Drawer the phone again tonight"],
+    reply2:"monday. and yes. drawer. tell sam his snake score is still terrible" };
+}
 const THREAD_SEED_READ = { jordan:true, sam:true };
 function threadRead(k){ return k in S.readThreads? !!S.readThreads[k] : !!THREAD_SEED_READ[k]; }
 function unreadThreads(){ return THREAD_ORDER.filter(k=>!threadRead(k)).length; }
@@ -1156,7 +1272,7 @@ function showNotif(n){
   clearTimeout(notifTimer); notifTimer=setTimeout(hideNotif, 7000);
 }
 function hideNotif(){ $("notif").classList.add("hidden"); clearTimeout(notifTimer); }
-const FUN_VIEWS=["music","weather","games","calendar","calc","bubblepop","snake","pacman","galaga","flavor","vidtube","vidplay"];
+const FUN_VIEWS=["music","weather","games","calendar","calc","bubblepop","snake","pacman","galaga","typing","flavor","vidtube","vidplay"];
 const FUN_APPS=["music","weather","games","calendar","calc","vidtube"];
 function noteProgress(){
   if(!S.locked) return;
@@ -1235,6 +1351,7 @@ window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=420; awa
 function weekStars(){ if(S.heart>=7 && S.flags.evidence && (S.flags.reported||S.flags.emailedAdult)) return 4; if(S.heart>=4) return 3; return 2; }
 function finishGame(){
   if(!S.finishedAt) S.finishedAt=Date.now();
+  if(!S.caseyPinged){ S.caseyPinged=true; save(); setTimeout(()=>{ showNotif({ app:"💬 MESSAGES", text:"Casey: thanks for this week 💚", urgent:false, action:()=>{ S.view="threads"; save(); render(); } }); }, 4000); }
   save(); Snd.fanfare();
   const name=(S.name||"").trim();
   $("finishTeam").textContent = name? `${name} — you lived the week.` : "You lived the week.";
@@ -1259,11 +1376,11 @@ function finishGame(){
     : `<p style="margin-top:10px">Your best week on this phone earned ${"⭐".repeat(best.stars)} (Casey ❤️ ${best.heart}/10). Your teacher grades your <strong>best</strong> week — play again, beat this one, and turn that screen in instead.</p>`;
   show("screenFinish");
 }
-$("finishPhoneBtn").addEventListener("click",()=>{ Snd.click(); show("screenPhone"); });
+$("finishPhoneBtn").addEventListener("click",()=>{ Snd.click(); show("screenPhone"); render(); });
 $("finishResetBtn").addEventListener("click",()=>{ if(confirm("Play again? This clears the whole week.")){ localStorage.removeItem(SAVE_KEY); location.reload(); } });
 
 /* ============ SCREENS / SETTINGS / GUIDE ============ */
-function show(id){ ["screenStart","screenPhone","screenFinish"].forEach(x=>$(x).classList.toggle("hidden",x!==id)); window.scrollTo(0,0); }
+function show(id){ ["screenStart","screenPhone","screenFinish","screenTeacher"].forEach(x=>$(x).classList.toggle("hidden",x!==id)); window.scrollTo(0,0); }
 function applySettings(){
   document.documentElement.classList.toggle("large-text", S.textSize==="large");
   $("tsStd").setAttribute("aria-pressed", S.textSize==="std"); $("tsLarge").setAttribute("aria-pressed", S.textSize==="large");
@@ -1271,6 +1388,13 @@ function applySettings(){
   $("soundBtn").textContent=S.sound? "🔊 Sound: on":"🔇 Sound: off";
   $("phIos").setAttribute("aria-pressed", S.phone!=="android"); $("phAndroid").setAttribute("aria-pressed", S.phone==="android");
   $("phoneEl").className="phone os-"+(S.phone||"ios");
+  $("phoneEl").dataset.wp = S.wallpaper||"midnight";
+  $("phoneEl").style.setProperty("--casec", {black:"#05070f", blue:"#274b9f", purple:"#6a3da1", mint:"#2e9e77"}[S.caseColor]||"#05070f");
+  document.body.classList.toggle("rm", !!S.reduceMotion); document.body.classList.toggle("pf", !!S.plainFont); document.body.classList.toggle("hc", !!S.hiContrast);
+  document.querySelectorAll("[data-wp]").forEach(b=>b.setAttribute("aria-pressed", (S.wallpaper||"midnight")===b.dataset.wp));
+  document.querySelectorAll("[data-case]").forEach(b=>b.setAttribute("aria-pressed", (S.caseColor||"black")===b.dataset.case));
+  const rm=$("rmBtn"), pf=$("pfBtn"), hc=$("hcBtn"); if(rm) rm.setAttribute("aria-pressed", !!S.reduceMotion); if(pf) pf.setAttribute("aria-pressed", !!S.plainFont); if(hc) hc.setAttribute("aria-pressed", !!S.hiContrast);
+  let stk=$("phoneSticker"); if(S.sticker && !stk){ stk=document.createElement("div"); stk.id="phoneSticker"; stk.className="phonesticker"; stk.textContent="🗄️"; stk.title="A sticker from the Archive — you finished The Lost Server"; $("phoneEl").appendChild(stk); } if(!S.sticker && stk) stk.remove();
   $("soundBtn").setAttribute("aria-pressed", S.sound);
   Snd.setOn(S.sound);
 }
@@ -1284,6 +1408,17 @@ $("sndOff").addEventListener("click",()=>setSound(false));
 $("tsStd").addEventListener("click",()=>{ S.textSize="std"; applySettings(); save(); Snd.click(); });
 $("tsLarge").addEventListener("click",()=>{ S.textSize="large"; applySettings(); save(); Snd.click(); });
 $("teamName").addEventListener("input",e=>{ S.name=e.target.value; save(); });
+document.querySelectorAll("[data-wp]").forEach(b=>b.addEventListener("click",()=>{ S.wallpaper=b.dataset.wp; applySettings(); save(); Snd.click(); }));
+document.querySelectorAll("[data-case]").forEach(b=>b.addEventListener("click",()=>{ S.caseColor=b.dataset.case; applySettings(); save(); Snd.click(); }));
+$("rmBtn").addEventListener("click",()=>{ S.reduceMotion=!S.reduceMotion; applySettings(); save(); Snd.click(); });
+$("pfBtn").addEventListener("click",()=>{ S.plainFont=!S.plainFont; applySettings(); save(); Snd.click(); });
+$("hcBtn").addEventListener("click",()=>{ S.hiContrast=!S.hiContrast; applySettings(); save(); Snd.click(); });
+$("crossBtn").addEventListener("click",()=>{ const want="LS-"+(personalSeal(S.name)||""); const got=$("crossIn").value.trim().toUpperCase();
+  if(!personalSeal(S.name)){ $("crossMsg").textContent="Type your name above first — the code is built from it."; }
+  else if(got===want.toUpperCase()){ S.sticker=true; applySettings(); save(); $("crossMsg").textContent="✅ Sticker applied — check your phone's frame. Welcome back, Archivist."; Snd.good(); }
+  else { $("crossMsg").textContent="That code doesn't match your name. Codes look like LS-NAME-0000 and come from The Lost Server's finish screen."; Snd.bad(); } });
+$("teacherBtn").addEventListener("click",()=>{ if($("teacherCode").value.trim().toUpperCase()==="ARCHIVE7"){ show("screenTeacher"); Snd.good(); } else { $("teacherCode").value=""; $("teacherCode").placeholder="wrong code"; Snd.bad(); } });
+$("teacherBack").addEventListener("click",()=>{ show("screenStart"); Snd.click(); });
 $("startBtn").addEventListener("click",()=>{ if(!S.startedAt) S.startedAt=Date.now(); S.view="home"; save(); Snd.ensure(); show("screenPhone"); render(); });
 $("resetBtn").addEventListener("click",()=>{ if(confirm("Start the week over? This clears all progress.")){ localStorage.removeItem(SAVE_KEY); location.reload(); } });
 // Field Guide (the word list) — built once, lives under the phone
