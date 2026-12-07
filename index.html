@@ -171,6 +171,7 @@
     <div class="card">
       <h2>How it works</h2>
       <p>Each room is a real job. Finish a room's four jobs and its lock prints a <strong>4-digit code</strong>. Punch the code into the door keypad to open the room. When all five doors are open, type the five codes at the <strong>Final Door</strong> to reach the server.</p>
+      <p><strong>One rule keeps it honest:</strong> get a question wrong and the room deals you a different one — new wording, new numbers, a new post. There is no clicking through blind; the only way through is learning the trick. Most players need about half an hour.</p>
       <p>Stuck? Every job has a <strong>💡 Hint</strong> button, and the <strong>📖 Field Guide</strong> (bottom right) explains every word in the game. Both are free, always.</p>
       <p class="muted">Playing The Upstander too? <a href="upstander.html" style="color:var(--accent)">Open it here</a>.</p>
     </div>
@@ -270,49 +271,64 @@ const ROOMS = [
     story:"The Archive's backup computer was taken apart and its pieces scattered across the workbench. Rebuild it — the right parts, in the right places — and power it on.",
     log:"Archive Log 1 of 5 — The backup machine hums back to life. Its screen shows one word: ARCHIVE." },
   { id:"spreadsheet", emoji:"📊", name:"Spreadsheet Safe", sub:"Fix the sheet",
-    story:"Behind this door is the class grade sheet — and it's broken. Four formulas are wrong or missing, and the safe only opens when the sheet calculates the truth.",
+    story:"Behind this door is the class grade sheet — and it's broken. Four formulas are wrong or missing, and the safe only opens when the sheet calculates the truth. Careful: get one wrong and the sheet deals you a fresh set of scores.",
     log:"Archive Log 2 of 5 — The numbers line up. Somewhere in the sheet, a cell quietly changes to read: KEEP CHECKING." },
   { id:"misinfo", emoji:"🔍", name:"Misinformation Maze", sub:"Work the feed",
-    story:"The Archive's news feed is flooded with posts — some true, some tricks. Work each post the SIFT way: pick your first move, then make the call.",
+    story:"The Archive's news feed is flooded with posts — some true, some tricks. Work each post the SIFT way: pick your first move, then make the call. Slip up, and the feed deals you a different post.",
     log:"Archive Log 3 of 5 — The feed runs clean. One old post is pinned to the top: 'The truth is still here. You just have to check.'" },
   { id:"citizenship", emoji:"🏛️", name:"Citizenship Challenge", sub:"Catch the fake",
-    story:"An email arrived for the Archive's keeper. It looks official. It is not. Find the red flags hiding inside it — then decide what a careful person does with it.",
-    log:"Archive Log 4 of 5 — The fake email crumbles. Behind it, a real message from the keeper: 'Good catch. They send one every week.'" },
+    story:"Three emails arrived for the Archive's keeper. Most are traps. One is real. Call each one — safe or fake — and for the fakes, mark every red flag hiding inside.",
+    log:"Archive Log 4 of 5 — The fakes crumble and the real one is filed safe. A note from the keeper: 'Good catch. They send these every week.'" },
   { id:"ai", emoji:"🤖", name:"AI Anomaly", sub:"Train the bot",
-    story:"BIT's little cousin, a learning bot, woke up knowing nothing. Teach it with good examples, then test whether it — and you — can tell real from fake.",
+    story:"BIT's little cousin, a learning bot, woke up knowing nothing. Teach it with good examples, then test whether it — and you — can tell real from fake. Teach it wrong and the example comes back around.",
     log:"Archive Log 5 of 5 — The little bot waves. On its screen: 'THANK YOU FOR TEACHING ME PROPERLY.'" }
 ];
 const CODES = { hardware:"5364", spreadsheet:"3727", misinfo:"4185", citizenship:"9428", ai:"2798" };
 
-/* --- Room 1: Build the PC. The four build jobs ask for parts BY THEIR JOB. --- */
+/* --- Room 1: Build the PC. Each part is asked for BY ITS JOB, in rotating phrasings. A wrong tap re-deals the wording. --- */
 const PC_PARTS = [
-  { id:"cpu", emoji:"🔲", name:"CPU", job:"the computer's brain — it follows instructions and does the thinking", ask:"First, the brain. This part follows instructions and does the computer's thinking." },
-  { id:"ram", emoji:"🟩", name:"RAM", job:"fast, temporary memory — it forgets everything when the power goes off", ask:"Next, the short-term memory. This part holds what the computer is working on right now — and forgets it all when the power goes off." },
-  { id:"gpu", emoji:"🎮", name:"Graphics Card", job:"draws everything you see on the screen — pictures, video and games", ask:"Now the artist. This part draws everything on the screen — pictures, video and games." },
-  { id:"board", emoji:"🟦", name:"Motherboard", job:"the big board everything plugs into — it connects all the parts so they can talk", ask:"Last, the part that connects everything. Every other part plugs into this big board." },
-  { id:"ssd", emoji:"💾", name:"Storage Drive", job:"keeps your files safe when the power is off — documents, photos, games", ask:"" },
-  { id:"psu", emoji:"🔌", name:"Power Supply", job:"takes power from the wall and feeds it to every part", ask:"" }
+  { id:"cpu", emoji:"🔲", name:"CPU", job:"the computer's brain — it follows instructions and does the thinking" },
+  { id:"ram", emoji:"🟩", name:"RAM", job:"fast, temporary memory — it forgets everything when the power goes off" },
+  { id:"gpu", emoji:"🎮", name:"Graphics Card", job:"draws everything you see on the screen — pictures, video and games" },
+  { id:"board", emoji:"🟦", name:"Motherboard", job:"the big board everything plugs into — it connects all the parts so they can talk" },
+  { id:"ssd", emoji:"💾", name:"Storage Drive", job:"keeps your files safe when the power is off — documents, photos, games" },
+  { id:"psu", emoji:"🔌", name:"Power Supply", job:"takes power from the wall and feeds it to every part" },
+  { id:"monitor", emoji:"🖥️", name:"Monitor", job:"shows the picture the graphics card draws — it lives OUTSIDE the case, so it never gets installed inside" },
+  { id:"keyboard", emoji:"⌨️", name:"Keyboard", job:"how you type to the computer — a tool you use from outside, not a part that goes inside the case" }
 ];
 const PC_ORDER = ["cpu","ram","gpu","board"];
+const PC_ASKS = {
+  cpu:[ "First, the brain. This part follows instructions and does the computer's thinking.",
+        "The work order says: 'Fit the part that carries out every instruction — the one all programs run on.'",
+        "A note taped to the case reads: 'Nothing happens until the thinking part is in. Small, square, sits at the centre of everything.'" ],
+  ram:[ "Next, the short-term memory. It holds what the computer is working on right now — and forgets it all when the power goes off.",
+        "The work order says: 'Add the memory that is fast and temporary — open apps live here until the machine shuts down.'",
+        "A note reads: 'Open too many tabs and THIS is the part that fills up. It comes in long, thin sticks.'" ],
+  gpu:[ "Now the artist. This part draws everything on the screen — pictures, video and games.",
+        "The work order says: 'Fit the part whose whole job is the picture — it's the one that feeds the monitor.'",
+        "A note reads: 'Games look smooth because of THIS part. It often has its own little fans, because drawing is hot work.'" ],
+  board:[ "Last, the part that connects everything. Every other part plugs into this big board.",
+        "The work order says: 'Set the board every part plugs into — the one that lets them all talk to each other.'",
+        "A note reads: 'It is the biggest board in the case, and everything — brain, memory, artist — snaps onto it.'" ]
+};
 
-/* --- Room 2: Fix the Sheet. Values computed from SHEET_ROWS in QA. --- */
-const SHEET_ROWS = [ ["Ana",8],["Ben",9],["Cy",7],["Dee",10] ];
-const SHEET_BEATS = [
-  { cell:"B6", label:"Total of all four scores", want:"sum",
-    options:[ {t:"=SUM(B2:B5)", ok:true}, {t:"=ADD(B2:B5)", ok:false, why:"ADD isn't a real spreadsheet function — the sheet wouldn't understand it."}, {t:"=B2+B5", ok:false, why:"That only adds the first and last scores (8 + 10 = 18). The middle two get left out."} ],
-    done:"B6 now adds all four scores." },
-  { cell:"B7", label:"Average (mean) score", want:"avg",
-    options:[ {t:"=SUM(B2:B5)", ok:false, why:"That gives the total again. An average has to share the total out evenly."}, {t:"=AVERAGE(B2:B5)", ok:true}, {t:"=MIDDLE(B2:B5)", ok:false, why:"MIDDLE isn't a real spreadsheet function."} ],
-    done:"B7 now shows the average score." },
-  { cell:"B8", label:"Highest score", want:"max",
-    options:[ {t:"=TOP(B2:B5)", ok:false, why:"TOP isn't a real spreadsheet function."}, {t:"=AVERAGE(B2:B5)", ok:false, why:"That gives the average — right function family, wrong job."}, {t:"=MAX(B2:B5)", ok:true} ],
-    done:"B8 now shows the highest score." },
-  { cell:"—", label:"Every formula starts with…", want:"eq",
-    options:[ {t:"= (equals sign)", ok:true}, {t:"+ (plus sign)", ok:false, why:"A plus sign just types a plus. The sheet needs the equals sign to know a formula is coming."}, {t:"# (hashtag)", ok:false, why:"A hashtag is just text here. Formulas start with the equals sign."} ],
-    done:"That's the rule that makes every formula work." }
+/* --- Room 2: Fix the Sheet. Four functions, three datasets each; a wrong pick deals the next dataset. --- */
+const SHEET_FUNCS = [
+  { want:"sum", func:"SUM", label:"Total of all the scores", cell:"B6",
+    datasets:[ [["Ana",8],["Ben",9],["Cy",7],["Dee",10]], [["Sam",6],["Jo",8],["Kit",9],["Lou",5]], [["Max",12],["Rue",7],["Tom",11],["Uma",6]] ],
+    wrongFunc:"AVERAGE", wrongWhy:"That finds the average — it would share the total out instead of adding it up." },
+  { want:"avg", func:"AVERAGE", label:"Average (mean) score", cell:"B7",
+    datasets:[ [["Ana",8],["Ben",9],["Cy",7],["Dee",10]], [["Sam",5],["Jo",7],["Kit",9],["Lou",7]], [["Max",10],["Rue",6],["Tom",8],["Uma",8]] ],
+    wrongFunc:"SUM", wrongWhy:"That gives the total. An average has to add them up AND share the total out evenly." },
+  { want:"max", func:"MAX", label:"Highest score", cell:"B8",
+    datasets:[ [["Ana",8],["Ben",9],["Cy",7],["Dee",10]], [["Sam",4],["Jo",9],["Kit",6],["Lou",8]], [["Max",7],["Rue",7],["Tom",5],["Uma",6]] ],
+    wrongFunc:"MIN", wrongWhy:"MIN finds the smallest value — the exact opposite job." },
+  { want:"min", func:"MIN", label:"Lowest score", cell:"B9",
+    datasets:[ [["Ana",8],["Ben",9],["Cy",7],["Dee",10]], [["Sam",5],["Jo",9],["Kit",4],["Lou",8]], [["Max",6],["Rue",6],["Tom",9],["Uma",3]] ],
+    wrongFunc:"MAX", wrongWhy:"MAX finds the biggest value — the exact opposite job." }
 ];
 
-/* --- Room 3: Work the Feed. Each post: pick the SIFT move, then the verdict. --- */
+/* --- Room 3: Work the Feed. A deck of 8 posts; you must clear 4. A wrong move or call sends the post to the back of the deck. --- */
 const SIFT_MOVES = [
   { id:"stop", t:"🛑 STOP — don't share yet, slow down" },
   { id:"source", t:"🔎 Investigate the source — who posted this, and are they who they claim?" },
@@ -336,49 +352,78 @@ const FEED = [
     verdict:"trust", verdictWhy:"Verified source, and the claim matches the district's own website. This one earns trust." },
   { src:"@MrBeastGiveaway_Real100 · account made 2 days ago", txt:"I am giving $1,000 to EVERYONE who shares this and sends their password to prove it's really them!! 💸💸", meta:["↻ 9,800 shares","♥ 15,200"],
     move:"source", moveWhy:"Investigate the source: the handle is a copycat, the account is two days old, and no real giveaway asks for your password. Ever.",
-    verdict:"fake", verdictWhy:"Fake account, impossible promise, and a password grab. That's three red flags in one post." }
+    verdict:"fake", verdictWhy:"Fake account, impossible promise, and a password grab. Three red flags in one post." },
+  { src:"TheDailyJoke.com — a site that invents everything for laughs", txt:"LOCAL MAN TEACHES HIS DOG TO DRIVE SO HE CAN NAP ON ROAD TRIPS — 'He's better at parking than me,' man admits.", meta:["↻ 3,100 shares","♥ 8,400"],
+    move:"source", moveWhy:"Investigate the source and the joke's on the sharers: this site invents every story it posts. It's satire — comedy dressed as news.",
+    verdict:"fake", verdictWhy:"Made up on purpose, by a site that says so. Satire only fools people who share it as real news." },
+  { src:"NASA — official space agency account ✓", txt:"Tonight's sky: the International Space Station passes over Utah at 7:42 PM. Look west — it'll be the brightest 'star' moving. Full details and a live tracker at nasa.gov.", meta:["↻ 18,000 shares","♥ 74,000"],
+    move:"source", moveWhy:"Check the source first: this is the space agency's real, verified account, and its own website carries the same tracker and times.",
+    verdict:"trust", verdictWhy:"The claim comes from the people who fly the station, and it checks out on their own site. Trust it — and go look up at 7:42." },
+  { src:"@HistoryInPics · 'rare photos from the past'", txt:"The Eiffel Tower being built, 1887. What a sight! 🇫🇷", meta:["↻ 22,000 shares","♥ 51,000"],
+    move:"trace", moveWhy:"Trace the photo back and it falls apart: the image is a modern movie still. The real 1887 construction photos look quite different.",
+    verdict:"fake", verdictWhy:"A film still wearing a history caption. The photo is real — the story attached to it is not." },
+  { src:"@ViralScienceDaily · clips and 'facts'", txt:"Scientists say looking at this colour for 10 seconds makes you 50% smarter. Day 1 of trying it. 🧠", meta:["↻ 6,700 shares","♥ 19,300"],
+    move:"coverage", moveWhy:"'Scientists say' — which scientists? Find better coverage: no study, no university, no science outlet reports anything like it.",
+    verdict:"unsure", verdictWhy:"There's no proof it's true — and 'scientists say' with no names is a claim, not evidence. Not enough proof to share it as fact." }
 ];
 
-/* --- Room 4: Catch the Fake. Segments of one email; flags + one safe segment. --- */
-const EMAIL_SEGMENTS = [
-  { id:"greet", flag:false, text:"Dear Student,", why:"A plain greeting is normal. Nothing wrong here." },
-  { id:"sender", flag:true, text:"From: davinci-support@secure-verify-now.com", why:"RED FLAG — the sender. Our school's real addresses end in davinciacademy.org. This look-alike address is from a stranger." },
-  { id:"threat", flag:true, text:"Your account will be DELETED in 24 hours unless you verify it right now!", why:"RED FLAG — the threat. Fakes rush you with fear so you act before you think. Real school IT doesn't delete accounts by countdown." },
-  { id:"link", flag:true, text:"Click here: davinci-login-verify.ru/signin (the button says 'School Login')", why:"RED FLAG — the link. The button says one thing, but the real address ends in .ru — a stranger's site dressed as the school login page." },
-  { id:"ask", flag:true, text:"Enter your school password on the page to keep your account.", why:"RED FLAG — the password ask. No real teacher or IT person will ever ask for your password. That's the whole point of the trap." },
-  { id:"sign", flag:false, text:"— Sent from the Help Desk", why:"A sign-off line is just words — anyone can type one. It proves nothing either way. The flags are what matter." }
+/* --- Room 4: Catch the Fake. Three emails: two fakes to dissect, one real to protect. --- */
+const EMAILS = [
+  { id:"school", fake:true, subject:"URGENT — verify your school account today",
+    segments:[
+      { id:"sender", flag:true, texts:["From: davinci-support@secure-verify-now.com","From: davinci-it@account-verify-center.com"], why:"RED FLAG — the sender. Our school's real addresses end in davinciacademy.org. This look-alike address belongs to a stranger." },
+      { id:"greet", flag:false, texts:["Dear Student,"], why:"A plain greeting is normal. Nothing wrong here." },
+      { id:"threat", flag:true, texts:["Your account will be DELETED in 24 hours unless you verify it right now!","Final warning: your account closes TONIGHT if you do not confirm it immediately!"], why:"RED FLAG — the threat. Fakes rush you with fear so you act before you think. Real school IT doesn't delete accounts by countdown." },
+      { id:"link", flag:true, texts:["Click here to verify: davinci-login-verify.ru/signin (the button says 'School Login')","Use this link: davinciacademy-login.net/verify (the button says 'School Login')"], why:"RED FLAG — the link. The button says one thing, but the real address is a stranger's site dressed as the school login page." },
+      { id:"ask", flag:true, texts:["Enter your school password on the page to keep your account.","Type your current password into the form to prove the account is yours."], why:"RED FLAG — the password ask. No real teacher or IT person will ever ask for your password. That's the whole point of the trap." },
+      { id:"sign", flag:false, texts:["— Sent from the Help Desk"], why:"A sign-off line is just words — anyone can type one. It proves nothing either way." }
+    ] },
+  { id:"parcel", fake:true, subject:"Your parcel is held — pay $1.99 to release it",
+    segments:[
+      { id:"sender", flag:true, texts:["From: delivery-notice@parcel-release-center.com","From: support@us-parcel-fees.com"], why:"RED FLAG — the sender. Real parcel companies write from their own real domains (like usps.com). This 'release center' is invented." },
+      { id:"greet", flag:false, texts:["Hello,"], why:"A plain greeting is normal. Nothing wrong here." },
+      { id:"threat", flag:true, texts:["Your parcel will be returned to the sender in 48 hours if the release fee is not paid.","We will dispose of your parcel in 2 days unless the holding fee is paid today."], why:"RED FLAG — the countdown. Pressure and a deadline: the oldest trick for stopping you thinking." },
+      { id:"link", flag:true, texts:["Track and pay here: parcel-release-center.com/pay (the button says 'USPS Tracking')","Pay the fee here: us-parcel-fees.com/release (the button says 'USPS Tracking')"], why:"RED FLAG — the link. The button pretends to be the post office; the real address is the scammer's own site." },
+      { id:"ask", flag:true, texts:["Enter your bank card number to pay the $1.99 release fee.","Pay the $1.99 fee by card on the page to release your parcel."], why:"RED FLAG — the card ask. Real delivery companies don't hold parcels hostage for card payments through emailed links." },
+      { id:"sign", flag:false, texts:["— Parcel Services Team"], why:"A sign-off line is just words — anyone can type one. It proves nothing either way." }
+    ] },
+  { id:"library", fake:false, subject:"Your library book is due Thursday",
+    segments:[
+      { id:"sender", flag:false, texts:["From: library@davinciacademy.org"], why:"This sender is right: the school's real domain, davinciacademy.org." },
+      { id:"body", flag:false, texts:["Hi — 'The Wild Robot' is due back on Thursday. Bring it to the library, or reply to this email and we'll renew it for you."], why:"No threats, no countdown, no links demanding anything — and it offers a reply to the real address." },
+      { id:"link", flag:false, texts:["See your checkouts at davinciacademy.org/library"], why:"The link matches the school's real domain — the same one in the sender's address." },
+      { id:"sign", flag:false, texts:["— Ms. Alvarez, Library"], why:"A named person at the school you can walk up and ask. That's how real messages sign off." }
+    ] }
 ];
 const EMAIL_ACTION = {
-  q:"You found the flags. Now — what does a careful person DO with this email?",
+  q:"The inbox is sorted. Last call — what does a careful person DO with the fake ones?",
   options:[
-    { t:"🗑️ Delete it — and report it as phishing if your email has that button", ok:true, why:"Exactly right. Don't reply, don't click, don't forward. Delete and report, and the trap dies with you." },
-    { t:"🖱️ Click the link just to look (without typing anything)", ok:false, why:"Even opening a trap page can tell the sender your address works, and some pages attack the browser itself. Never click." },
-    { t:"↩️ Reply and ask if it's real", ok:false, why:"Replying talks to the scammer and confirms your address is live. If you're unsure about a real message, ask the person a different way — in person or through the real website." },
-    { t:"📤 Forward it to friends to warn them", ok:false, why:"Kind idea, bad move — forwarding spreads the trap to everyone who trusts you. Warn friends with your own words instead, never by forwarding the fake." }
+    { t:"🗑️ Delete them — and report them as phishing if your email has that button", ok:true, why:"Exactly right. Don't reply, don't click, don't forward. Delete and report, and the trap dies with you." },
+    { t:"🖱️ Click one link just to look (without typing anything)", ok:false, why:"Even opening a trap page can tell the sender your address works, and some pages attack the browser itself. Never click." },
+    { t:"↩️ Reply and ask if they're real", ok:false, why:"Replying talks to the scammer and confirms your address is live. Unsure about a real message? Ask the person a different way — in person, or through the real website." },
+    { t:"📤 Forward them to friends to warn them", ok:false, why:"Kind idea, bad move — forwarding spreads the trap to everyone who trusts you. Warn friends with your own words instead." }
   ]
 };
 
-/* --- Room 5: Train the Bot. Sorting rounds, then Real-or-Fake judgements. --- */
+/* --- Room 5: Train the Bot. Pools with decks — a wrong call sends the card to the back of the deck. --- */
 const SORT_ROUNDS = [
-  { title:"Training round 1 — teach it animals", bins:[{id:"dog",t:"🐶 DOG"},{id:"cat",t:"🐱 CAT"}],
-    cards:[ {e:"🐶",t:"A puppy at the park",bin:"dog"}, {e:"🐱",t:"A kitten in a basket",bin:"cat"}, {e:"🐕",t:"A big dog with a stick",bin:"dog"}, {e:"🐈",t:"A cat asleep on a sofa",bin:"cat"} ] },
-  { title:"Training round 2 — trickier. Read what the card SAYS, not just the picture", bins:[{id:"dog",t:"🐶 DOG"},{id:"notdog",t:"🚫 NOT A DOG"}],
-    cards:[ {e:"🌭",t:"A hot dog — the food",bin:"notdog",fb:"A hot dog is a sausage in a bun. The WORD 'dog' is in its name, but there is no animal. Bots get fooled by words — good training data teaches the difference."},
-            {e:"🐩",t:"A poodle with a fancy haircut",bin:"dog"},
-            {e:"🧸",t:"A teddy bear shaped like a dog",bin:"notdog",fb:"It's shaped like a dog, but it's a stuffed toy. Real or pretend matters."},
-            {e:"🐺",t:"A wolf in the snow",bin:"dog",fb:"A wolf is not a pet dog — but it IS in the dog family, and for this training set the keepers file wild dog-family animals under DOG. Read the labels your teacher gives you; every dataset has rules like this."} ] }
+  { title:"Training round 1 — teach it animals", bins:[{id:"dog",t:"🐶 DOG"},{id:"cat",t:"🐱 CAT"}], draw:4,
+    pool:[ {e:"🐶",t:"A puppy at the park",bin:"dog"}, {e:"🐱",t:"A kitten in a basket",bin:"cat"}, {e:"🐕",t:"A big dog with a stick",bin:"dog"}, {e:"🐈",t:"A cat asleep on a sofa",bin:"cat"}, {e:"🐩",t:"A poodle with a fancy haircut",bin:"dog"}, {e:"🐈‍⬛",t:"A black cat crossing the yard",bin:"cat"}, {e:"🦮",t:"A guide dog at work",bin:"dog"}, {e:"🐱",t:"A cat wearing a tiny hat",bin:"cat"} ] },
+  { title:"Training round 2 — trickier. Read what the card SAYS, not just the picture", bins:[{id:"dog",t:"🐶 DOG"},{id:"notdog",t:"🚫 NOT A DOG"}], draw:4,
+    pool:[ {e:"🌭",t:"A hot dog — the food",bin:"notdog",fb:"A hot dog is a sausage in a bun. The WORD 'dog' is in its name, but there is no animal. Bots get fooled by words — good training data teaches the difference."},
+           {e:"🐩",t:"A poodle puppy",bin:"dog"},
+           {e:"🧸",t:"A teddy bear shaped like a dog",bin:"notdog",fb:"Shaped like a dog, but it's a stuffed toy. Real or pretend matters."},
+           {e:"🐺",t:"A wolf in the snow",bin:"dog",fb:"A wolf is not a pet dog — but it IS in the dog family, and this dataset files wild dog-family animals under DOG. Every dataset has rules like this; read them."},
+           {e:"🎈",t:"A balloon shaped like a dog",bin:"notdog",fb:"Rubber and air in a dog's shape. Not an animal."},
+           {e:"🐶",t:"A puppy asleep in a shoe",bin:"dog"} ] }
 ];
-const JUDGE_ROUNDS = [
-  { title:"Test round 1 — real photo, or made by a computer?",
-    cards:[
-      { e:"🏫", t:"A photo of the school gym. Shadows all fall the same way, the banner text reads 'GO TEAM' spelled right, and everyone's hands look normal.", fake:false, why:"Everything is consistent — light, text, hands. Real photos hold together like this." },
-      { e:"🧑‍🎤", t:"A 'photo' of a singer at a concert. One hand has six fingers, and the words on the poster behind them melt into nonsense letters.", fake:true, why:"Six fingers and melting text — image generators still struggle with hands and letters. Two classic tells." }
-    ] },
-  { title:"Test round 2 — real photo, or made by a computer?",
-    cards:[
-      { e:"🐶", t:"A photo of a dog mid-shake after a bath. Water drops fly everywhere, fur is a mess, one ear is flipped inside out.", fake:false, why:"Messy, random detail is hard to fake. Real life is gloriously untidy." },
-      { e:"👤", t:"A portrait of a person smiling. Their earrings don't match, the skin looks like polished plastic, and the background people have blurry, unfinished faces.", fake:true, why:"Mismatched earrings, plastic skin, unfinished background faces — the generator spent its effort on the middle and guessed the rest." }
-    ] }
+const JUDGE_POOL = [
+  { e:"🏫", t:"A photo of the school gym. Shadows all fall the same way, the banner text reads 'GO TEAM' spelled right, and everyone's hands look normal.", fake:false, why:"Everything is consistent — light, text, hands. Real photos hold together like this." },
+  { e:"🧑‍🎤", t:"A 'photo' of a singer at a concert. One hand has six fingers, and the words on the poster behind them melt into nonsense letters.", fake:true, why:"Six fingers and melting text — image generators still struggle with hands and letters. Two classic tells." },
+  { e:"🐶", t:"A photo of a dog mid-shake after a bath. Water drops fly everywhere, fur is a mess, one ear is flipped inside out.", fake:false, why:"Messy, random detail is hard to fake. Real life is gloriously untidy." },
+  { e:"👤", t:"A portrait of a person smiling. Their earrings don't match, the skin looks like polished plastic, and the background people have blurry, unfinished faces.", fake:true, why:"Mismatched earrings, plastic skin, unfinished background faces — the generator spent its effort on the middle and guessed the rest." },
+  { e:"🏀", t:"A photo of a basketball in mid-air, blurred with motion. The scoreboard behind reads 'HOME 48 — GUEST 51', spelled right.", fake:false, why:"Motion blur, flying sweat, and a scoreboard with clean, correct text — generators rarely survive a scoreboard." },
+  { e:"🌕", t:"A 'photo' of two astronauts meeting on the Moon. One shadow falls left, the other falls right — and the stars on their flag are smeared blobs.", fake:true, why:"Two shadows, two directions — but there's only one Sun up there. Plus the smeared flag. The light gives it away." }
 ];
 
 const FIELD_GUIDE = [
@@ -395,6 +440,7 @@ const FIELD_GUIDE = [
   ["SUM","A spreadsheet function that adds numbers together: =SUM(B2:B5) adds the four cells B2, B3, B4 and B5."],
   ["AVERAGE","A function that finds the mean: it adds the numbers and shares the total out evenly."],
   ["MAX","A function that finds the biggest number in a group of cells."],
+  ["MIN","A function that finds the smallest number in a group of cells."],
   ["SIFT","A step-by-step method for checking things you see online: Stop, Investigate the source, Find better coverage, Trace claims and media back to where they started."],
   ["Investigate the Source","Ask: who posted this? Are they who they claim to be? Do they know what they're talking about?"],
   ["Find Better Coverage","Check whether trusted news sites are reporting the same story."],
@@ -411,13 +457,14 @@ const FIELD_GUIDE = [
 const BIT_LINES = {
   start:"I'm BIT, the archive's helper bot. Five sealed rooms, five real jobs. Pick a door — any door.",
   correct:["Digit locked in. Lovely work.","That's the one. The archive approves.","Correct — and now you know why, which matters more."],
-  wrong:["Not quite — read the feedback, it tells you the trick.","Close one. The Field Guide (bottom right) is free, always.","No harm done. Wrong tries are how the archive teaches."],
+  wrong:["Not quite — the room just dealt you a fresh one. Read the feedback; it tells you the trick.","Blind clicking won't open these doors — each miss brings a new question. Slow down and read.","No harm done. The feedback is the lesson; the next try is a new question."],
   room:"A real job waits in here. Take it one step at a time.",
   cracked:"The lock printed its code! Punch it into the keypad below.",
   unlock:"Door open! Write the code on your scratch paper — the Final Door will ask for it.",
   map:"The map keeps your codes on each open door, too. No memorising needed.",
   finish:"You did what the archive was built to test. Server found. 🏆"
 };
+
 
 /* ============ SOUND (all generated in the page — no audio files) ============ */
 const Snd = {
@@ -468,10 +515,10 @@ function bitSay(kind){
 }
 
 /* ============ STATE ============ */
-const SAVE_KEY="lostServerGameV3";
+const SAVE_KEY="lostServerGameV4";
 let S=null;
 function freshState(){ return { name:"", textSize:"std", sound:true, startedAt:null, finishedAt:null,
-  rooms:{ hardware:{placed:[],booted:false}, spreadsheet:{fixed:[]}, misinfo:{postDone:[]}, citizenship:{flags:[],action:false}, ai:{phase:0,idx:0} },
+  rooms:{ hardware:{placed:[],askIdx:0}, spreadsheet:{fixed:[],variant:0,solved:{}}, misinfo:{deck:null,done:0}, citizenship:{deck:null,stage:'call',marks:[],variants:{},emailsDone:0,action:false}, ai:{stage:0,deck:null,jdone:0} },
   unlocked:{}, keypadEntry:"", currentRoom:null, hintsUsed:0, hintStage:{} }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return freshState(); const d=JSON.parse(raw); const f=freshState();
@@ -488,9 +535,9 @@ function beatsDone(rid){
   const r=S.rooms[rid];
   if(rid==="hardware") return r.placed.length;
   if(rid==="spreadsheet") return r.fixed.length;
-  if(rid==="misinfo") return r.postDone.length;
-  if(rid==="citizenship") return r.flags.length;
-  if(rid==="ai") return r.phase;
+  if(rid==="misinfo") return r.done;
+  if(rid==="citizenship") return r.emailsDone + (r.action?1:0);
+  if(rid==="ai") return (r.stage>=1?1:0)+(r.stage>=2?1:0)+(r.jdone>=2?1:0)+(r.jdone>=4?1:0);
   return 0;
 }
 function roomCracked(rid){ return beatsDone(rid)>=4; }
@@ -611,31 +658,34 @@ $("wbClose").addEventListener("click",()=>$("wordBank").classList.remove("show")
 
 /* ============ SCENES ============ */
 let FB={}; let feedStage=0;
-/* --- Room 1: Build the PC --- */
+function shuffled(n){ const a=Array.from({length:n},(_,i)=>i); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function draw(n,k){ return shuffled(n).slice(0,k); }
+function rotate(a){ if(a.length>1) a.push(a.shift()); }
+
+/* --- Room 1: Build the PC (wrong tap = same job, new wording) --- */
 function scenePC(){
   const st=S.rooms.hardware, area=$("sceneArea");
-  const placed=st.placed;
-  const byId=id=>PC_PARTS.find(p=>p.id===id);
+  const placed=st.placed, byId=id=>PC_PARTS.find(p=>p.id===id);
   let html=`<div class="card"><h3>🛠️ The workbench</h3>
     <div class="pc-case"><div class="case-title">COMPUTER CASE — PARTS INSTALLED: ${placed.length} OF 4</div>
     <div class="installed">${placed.map(id=>{const p=byId(id);return `<span class="chip">${p.emoji} ${p.name}</span>`;}).join("")||'<span class="muted">Empty. The case waits.</span>'}</div></div>`;
   if(placed.length<4){
-    const want=byId(PC_ORDER[placed.length]);
-    html+=`<div class="prompt-box"><strong>Job ${placed.length+1} of 4:</strong> ${esc(want.ask)}<br><span class="muted">Tap the part on the bench that does this job.</span></div>
+    const wantId=PC_ORDER[placed.length], ask=PC_ASKS[wantId][st.askIdx % PC_ASKS[wantId].length];
+    html+=`<div class="prompt-box"><strong>Job ${placed.length+1} of 4:</strong> ${esc(ask)}<br><span class="muted">Tap the part on the bench that does this job. Miss, and the order comes back worded differently.</span></div>
     <div class="parts-grid">${PC_PARTS.map(p=>`<button class="part${placed.includes(p.id)?" used":""}" data-part="${p.id}"><span class="p-emoji">${p.emoji}</span>${p.name}</button>`).join("")}</div>
     <p class="feedback ${FB.pcCls||""}" role="status">${FB.pc||""}</p>
-    ${hintHTML("pc"+placed.length,"Think about what the computer needs at this step — the order matters: brain first, then memory, then pictures, then the board that connects them.","The part you want is the one whose everyday job matches the description. Tap a wrong part on purpose if you like — I'll tell you what it really does.")}</div>`;
+    ${hintHTML("pc"+placed.length,"Think about what the computer needs at this step — the order matters: brain first, then memory, then pictures, then the board that connects them.","Two things on the bench don't belong inside a case at all — you use them from outside. Cross those off first.")}</div>`;
     area.innerHTML=html;
     area.querySelectorAll("[data-part]").forEach(b=>b.addEventListener("click",()=>{
       const p=byId(b.dataset.part);
-      if(p.id===PC_ORDER[placed.length]){
-        placed.push(p.id); Snd.good(); bitSay("correct");
+      if(p.id===wantId){
+        placed.push(p.id); st.askIdx=0; Snd.good(); bitSay("correct");
         FB.pc=`✅ ${p.name} clicks into place — ${p.job}.`; FB.pcCls="good";
-        if(placed.length===4){ FB.pc="✅ That's the build! Press POWER and watch it boot."; }
+        if(placed.length===4) FB.pc="✅ That's the build! Press POWER and watch it boot.";
         save(); renderScene();
       } else {
-        Snd.bad(); bitSay("wrong");
-        FB.pc=`That's the ${p.name} — ${p.job}. The job asks for something else.`; FB.pcCls="try"; save(); renderScene();
+        Snd.bad(); bitSay("wrong"); st.askIdx++;
+        FB.pc=`That's the ${p.name} — ${p.job}. Read the new work order: same job, different words.`; FB.pcCls="try"; save(); renderScene();
       }
     }));
     wireHints(area);
@@ -648,35 +698,44 @@ function scenePC(){
     $("powerBtn").addEventListener("click",()=>{
       Snd.ensure(); Snd.good(); $("bootLog").classList.remove("hidden"); $("powerBtn").disabled=true;
       const lines=["ARCHIVE BACKUP UNIT — BOOT SEQUENCE","> CPU ............ OK","> MEMORY ......... OK","> GRAPHICS ....... OK","> MOTHERBOARD .... OK","> All systems go. The room lock prints its code above. ↑"];
-      let i=0; const iv=setInterval(()=>{ $("bootLog").textContent=lines.slice(0,++i).join("\n"); if(i>=lines.length){ clearInterval(iv); bitSay("cracked"); renderScene(); } },450);
+      let i=0; const iv=setInterval(()=>{ const el=$("bootLog"); if(!el){ clearInterval(iv); return; } el.textContent=lines.slice(0,++i).join("\n"); if(i>=lines.length){ clearInterval(iv); bitSay("cracked"); renderScene(); } },450);
     });
   }
 }
-/* --- Room 2: Fix the Sheet --- */
-function sheetVal(want){ const nums=SHEET_ROWS.map(r=>r[1]);
-  if(want==="sum") return nums.reduce((a,b)=>a+b,0);
-  if(want==="avg") return nums.reduce((a,b)=>a+b,0)/nums.length;
-  if(want==="max") return Math.max.apply(null,nums); return ""; }
+/* --- Room 2: Fix the Sheet (wrong formula = fresh dataset) --- */
+function sheetVal(func, rows){ const nums=rows.map(r=>r[1]);
+  if(func==="SUM") return nums.reduce((a,b)=>a+b,0);
+  if(func==="AVERAGE") return nums.reduce((a,b)=>a+b,0)/nums.length;
+  if(func==="MAX") return Math.max.apply(null,nums);
+  if(func==="MIN") return Math.min.apply(null,nums); return ""; }
 function sceneSheet(){
   const st=S.rooms.spreadsheet, area=$("sceneArea");
-  const beat=SHEET_BEATS[st.fixed.length];
-  const cellFor=f=>SHEET_BEATS.find(b=>b.want===f);
-  let rows=SHEET_ROWS.map((r,i)=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td></tr>`).join("");
-  const trow=(want,label)=>{ const b=cellFor(want); const fixed=st.fixed.includes(want);
-    return `<tr><td><strong>${label}</strong> <span class="muted">(${b.cell})</span></td><td class="${fixed?"fixed":"target"}">${fixed? b.options.find(o=>o.ok).t+" → "+sheetVal(want) : "❓ broken"}</td></tr>`; };
+  const beat=SHEET_FUNCS[st.fixed.length];
+  const rows = beat? beat.datasets[st.variant % beat.datasets.length] : SHEET_FUNCS[3].datasets[0];
+  const trow=f=>{ const sv=st.solved[f.want];
+    return `<tr><td><strong>${f.label}</strong> <span class="muted">(${f.cell})</span></td><td class="${sv?"fixed":"target"}">${sv? `${sv.formula} → ${sv.value}` : "❓ broken"}</td></tr>`; };
   let html=`<div class="card"><h3>📊 Class scores — the sheet</h3>
-    <table class="sheet"><tr><th>Student</th><th>Quiz score (B)</th></tr>${rows}
-    ${trow("sum","Total")}${trow("avg","Average")}${trow("max","Highest")}</table>`;
+    <table class="sheet"><tr><th>Student</th><th>Quiz score (B)</th></tr>
+    ${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td></tr>`).join("")}
+    ${SHEET_FUNCS.map(trow).join("")}</table>`;
   if(beat){
-    html+=`<div class="prompt-box"><strong>Fix ${st.fixed.length+1} of 4:</strong> ${beat.cell==="—" ? "One rule runs every formula in this sheet." : `Cell ${beat.cell} should show the <strong>${esc(beat.label.toLowerCase())}</strong>.`} Pick the right ${beat.cell==="—"?"answer":"formula"}:</div>
-    <div class="choices">${beat.options.map((o,i)=>`<button class="choice" data-opt="${i}">${esc(o.t)}</button>`).join("")}</div>
+    const correct=`=${beat.func}(B2:B5)`;
+    const opts=[
+      { t:correct, ok:true },
+      { t:`=${beat.wrongFunc}(B2:B5)`, ok:false, why:beat.wrongWhy },
+      { t:`=${beat.func}(B2:B4)`, ok:false, why:`That range stops one row early — it leaves out ${rows[3][0]}'s score (${rows[3][1]}). The job says ALL the scores.` }
+    ];
+    const rot=(st.variant + st.fixed.length) % 3;
+    const ordered=opts.map((_,i)=>opts[(i+rot)%3]);
+    html+=`<div class="prompt-box"><strong>Fix ${st.fixed.length+1} of 4:</strong> Cell ${beat.cell} should show the <strong>${esc(beat.label.toLowerCase())}</strong>. Pick the formula that does it for THESE scores — get it wrong and the sheet deals a fresh set.</div>
+    <div class="choices">${ordered.map((o,i)=>`<button class="choice" data-opt="${i}">${esc(o.t)}</button>`).join("")}</div>
     <p class="feedback ${FB.shCls||""}" role="status">${FB.sh||""}</p>
-    ${hintHTML("sh"+st.fixed.length, beat.want==="eq" ? "It's a symbol, not a word — the sheet listens for one special first character." : "Read the label of the cell first: total, average, or highest. Each job has its own function name.", beat.want==="sum" ? "The function is the everyday word for adding a pile of numbers into one total." : beat.want==="avg" ? "AVERAGE adds them up and shares the total out evenly — that's what a mean is." : beat.want==="max" ? "MAX is short for maximum — the biggest value." : "Every formula in every spreadsheet on Earth starts with = .")}</div>`;
+    ${hintHTML("sh"+st.fixed.length,"Read the cell's label first: total, average, highest, or lowest. Each job has its own function name — and check the range covers every row, B2 to B5.", beat.want==="sum" ? "SUM is the everyday word for adding a pile of numbers into one total." : beat.want==="avg" ? "AVERAGE adds them up and shares the total out evenly — that's what a mean is." : beat.want==="max" ? "MAX is short for maximum — the biggest value." : "MIN is short for minimum — the smallest value.")}</div>`;
     area.innerHTML=html;
     area.querySelectorAll("[data-opt]").forEach(b=>b.addEventListener("click",()=>{
-      const o=beat.options[+b.dataset.opt];
-      if(o.ok){ st.fixed.push(beat.want); Snd.good(); bitSay("correct"); FB.sh=`✅ ${beat.done}`; FB.shCls="good"; if(st.fixed.length===4) bitSay("cracked"); save(); renderScene(); }
-      else { Snd.bad(); bitSay("wrong"); FB.sh="❌ "+o.why; FB.shCls="try"; save(); renderScene(); }
+      const o=ordered[+b.dataset.opt];
+      if(o.ok){ st.solved[beat.want]={ formula:correct, value:sheetVal(beat.func, rows), rows:rows }; st.fixed.push(beat.want); st.variant=0; Snd.good(); bitSay(st.fixed.length===4?"cracked":"correct"); FB.sh=`✅ ${correct} → ${sheetVal(beat.func, rows)}. The cell calculates the truth.`; FB.shCls="good"; save(); renderScene(); }
+      else { Snd.bad(); bitSay("wrong"); st.variant++; FB.sh="❌ "+o.why+" The sheet deals you a fresh set of scores — same job, new numbers."; FB.shCls="try"; save(); renderScene(); }
     }));
     wireHints(area);
   } else {
@@ -684,110 +743,152 @@ function sceneSheet(){
     area.innerHTML=html;
   }
 }
-/* --- Room 3: Work the Feed --- */
+/* --- Room 3: Work the Feed (deck of 8, clear 4; a miss sends the post to the back) --- */
 function sceneFeed(){
   const st=S.rooms.misinfo, area=$("sceneArea");
-  const idx=st.postDone.length;
-  if(idx>=FEED.length){ area.innerHTML=`<div class="card"><p class="feedback good">✅ Feed worked — all four posts handled the SIFT way. The maze lock printed its code above.</p></div>`; return; }
-  const post=FEED[idx];
+  if(!st.deck) { st.deck=shuffled(FEED.length); save(); }
+  if(st.done>=4 || !st.deck.length){ area.innerHTML=`<div class="card"><p class="feedback good">✅ Feed worked — four posts handled the SIFT way. The maze lock printed its code above.</p></div>`; return; }
+  const post=FEED[st.deck[0]];
   const stage=feedStage;
   const opts = stage===0? SIFT_MOVES : VERDICTS;
   const q = stage===0? "First — what's your first move with this post?" : "Your move checked out. Now make the call:";
-  let html=`<div class="card"><h3>📱 The feed — post ${idx+1} of 4</h3>
+  let html=`<div class="card"><h3>📱 The feed — cleared ${st.done} of 4 · ${st.deck.length} posts in the deck</h3>
     <div class="post"><div class="src">${esc(post.src)}</div><div class="txt">${esc(post.txt)}</div>
     <div class="meta">${post.meta.map(m=>`<span>${esc(m)}</span>`).join("")}</div></div>
-    <div class="prompt-box"><strong>${q}</strong></div>
+    <div class="prompt-box"><strong>${q}</strong>${stage===0?'<br><span class="muted">Miss, and this post goes to the back of the deck — a different one comes up.</span>':""}</div>
     <div class="choices">${opts.map(o=>`<button class="choice" data-fo="${o.id}">${esc(o.t)}</button>`).join("")}</div>
     <p class="feedback ${FB.fdCls||""}" role="status">${FB.fd||""}</p>
-    ${hintHTML("fd"+idx+"-"+stage,"Look at the source line first — how old is the account, and does the name look copied? Then look for pressure: 'share fast', 'before they delete this'.","SIFT order: Stop → Investigate the source → Find better coverage → Trace it back. Big claims need coverage; old photos need tracing; strange accounts need investigating.")}</div>`;
+    ${hintHTML("fd"+st.done+"-"+stage,"Look at the source line first — how old is the account, and does the name look copied? Then look for pressure: 'share fast', 'before they delete this'.","SIFT order: Stop → Investigate the source → Find better coverage → Trace it back. Big claims need coverage; old photos need tracing; strange accounts need investigating.")}</div>`;
   area.innerHTML=html;
   area.querySelectorAll("[data-fo]").forEach(b=>b.addEventListener("click",()=>{
     const pick=b.dataset.fo;
     if(stage===0){
       if(pick===post.move){ feedStage=1; Snd.good(); FB.fd="✅ Right move. "+post.moveWhy; FB.fdCls="good"; }
-      else { Snd.bad(); bitSay("wrong"); FB.fd="❌ That move has its place — but look at this post's biggest clue first, then choose the move that tests exactly that."; FB.fdCls="try"; }
+      else { Snd.bad(); bitSay("wrong"); rotate(st.deck); feedStage=0; FB.fd="❌ That move has its place — but it doesn't test THIS post's biggest clue. The post goes to the back of the deck; here's a different one."; FB.fdCls="try"; }
     } else {
-      if(pick===post.verdict){ st.postDone.push(idx); feedStage=0; Snd.good(); bitSay(st.postDone.length===4?"cracked":"correct"); FB.fd="✅ "+post.verdictWhy; FB.fdCls="good"; if(st.postDone.length===4) confettiBurst(40); }
-      else { Snd.bad(); bitSay("wrong"); FB.fd="❌ Look again at what your first move uncovered: "+post.moveWhy; FB.fdCls="try"; }
+      if(pick===post.verdict){ st.deck.shift(); st.done++; feedStage=0; Snd.good(); bitSay(st.done===4?"cracked":"correct"); FB.fd="✅ "+post.verdictWhy; FB.fdCls="good"; if(st.done===4) confettiBurst(40); }
+      else { Snd.bad(); bitSay("wrong"); rotate(st.deck); feedStage=0; FB.fd="❌ Not the call the evidence supports: "+post.moveWhy+" The post goes to the back of the deck."; FB.fdCls="try"; }
     }
     save(); renderScene();
   }));
   wireHints(area);
 }
-/* --- Room 4: Catch the Fake --- */
+/* --- Room 4: Catch the Fake (call it, then mark the flags; a wrong call rotates the inbox) --- */
 function sceneInbox(){
   const st=S.rooms.citizenship, area=$("sceneArea");
-  const seg=id=>EMAIL_SEGMENTS.find(s=>s.id===id);
-  const segBtn=s=>{ const foundFlag=s.flag&&st.flags.includes(s.id); const foundSafe=!s.flag&&FB["safe_"+s.id];
-    return `<button class="hotspot${s.flag?"":" safe"}${foundFlag?" found":""}${foundSafe?" found-safe":""}" data-seg="${s.id}">${esc(s.text)}</button>`; };
-  let html=`<div class="card"><h3>📧 One new message</h3>
-    <p><strong>Red flags found: ${st.flags.length} of 4.</strong> Read the email slowly and tap anything that smells wrong. Some parts are innocent — tap those too if you're not sure; I'll tell you.</p>
-    <div class="email"><div class="e-head">${segBtn(seg("sender"))}<div style="margin-top:6px"><strong>Subject: URGENT — verify your school account today</strong></div></div>
-    <div class="e-body"><p>${segBtn(seg("greet"))}</p><p>${segBtn(seg("threat"))}</p><p>${segBtn(seg("link"))}</p><p>${segBtn(seg("ask"))}</p><p>${segBtn(seg("sign"))}</p></div></div>
-    <p class="feedback ${FB.inCls||""}" role="status">${FB.in||""}</p>
-    ${hintHTML("inbox","Read the From line and every web address letter by letter — fakes hide in the spelling.","Four flags: who really sent it · the threat that rushes you · the link's real address · being asked for your password.")}</div>`;
-  if(st.flags.length>=4 && !st.action){
-    html+=`<div class="card"><h3>⚖️ Final call</h3><div class="prompt-box"><strong>${esc(EMAIL_ACTION.q)}</strong></div>
+  if(!st.deck){ st.deck=shuffled(EMAILS.length); st.marks=[]; st.variants={}; save(); }
+  if(st.emailsDone>=3 && !st.action){
+    area.innerHTML=`<div class="card"><h3>⚖️ Final call</h3><div class="prompt-box"><strong>${esc(EMAIL_ACTION.q)}</strong></div>
     <div class="choices">${EMAIL_ACTION.options.map((o,i)=>`<button class="choice" data-act="${i}">${esc(o.t)}</button>`).join("")}</div>
     <p class="feedback ${FB.acCls||""}" role="status">${FB.ac||""}</p></div>`;
+    area.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>{
+      const o=EMAIL_ACTION.options[+b.dataset.act];
+      if(o.ok){ st.action=true; Snd.good(); bitSay("cracked"); FB.ac="✅ "+o.why; FB.acCls="good"; confettiBurst(40); }
+      else { Snd.bad(); bitSay("wrong"); FB.ac="❌ "+o.why; FB.acCls="try"; }
+      save(); renderScene();
+    }));
+    return;
   }
-  if(st.action){ html+=`<div class="card"><p class="feedback good">✅ Fake caught, trap deleted, nothing clicked. The citizenship lock's code is in the slots above.</p></div>`; }
-  area.innerHTML=html;
-  area.querySelectorAll("[data-seg]").forEach(b=>b.addEventListener("click",()=>{
-    const s=seg(b.dataset.seg);
-    if(s.flag && !st.flags.includes(s.id)){ st.flags.push(s.id); Snd.good(); FB.in="✅ "+s.why; FB.inCls="good"; if(st.flags.length===4){ bitSay("correct"); FB.in+=" — That's all four flags. One last decision below."; } }
-    else if(s.flag){ FB.in="Already caught: "+s.why; FB.inCls="good"; }
-    else { Snd.click(); FB["safe_"+s.id]=true; FB.in="👍 "+s.why; FB.inCls="good"; }
-    save(); renderScene();
-  }));
-  area.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>{
-    const o=EMAIL_ACTION.options[+b.dataset.act];
-    if(o.ok){ st.action=true; Snd.good(); bitSay("cracked"); FB.ac="✅ "+o.why; FB.acCls="good"; confettiBurst(40); }
-    else { Snd.bad(); bitSay("wrong"); FB.ac="❌ "+o.why; FB.acCls="try"; }
-    save(); renderScene();
-  }));
-  wireHints(area);
+  if(st.emailsDone>=3 && st.action){
+    area.innerHTML=`<div class="card"><p class="feedback good">✅ Inbox sorted: the fakes are deleted, the real one is filed safe. The citizenship lock printed its code above.</p></div>`; return;
+  }
+  const em=EMAILS[st.deck[0]];
+  const variant=st.variants[em.id]||0;
+  const segText=s=>s.texts[variant % s.texts.length];
+  let html=`<div class="card"><h3>📧 Inbox — sorted ${st.emailsDone} of 3</h3>`;
+  if(st.stage==="call"){
+    html+=`<p>Read this email slowly. Then make the call: is it safe, or is it a fake?</p>
+    <div class="email"><div class="e-head"><div>${esc(segText(em.segments[0]))}</div><div style="margin-top:6px"><strong>Subject: ${esc(em.subject)}</strong></div></div>
+    <div class="e-body">${em.segments.slice(1).map(s=>`<p>${esc(segText(s))}</p>`).join("")}</div></div>
+    <div class="bins"><button class="bin" data-call="safe">✅ This one's SAFE</button><button class="bin" data-call="fake">🚩 It's a FAKE</button></div>
+    <p class="feedback ${FB.inCls||""}" role="status">${FB.in||""}</p>
+    ${hintHTML("inboxcall","Check the sender's address against the real domain, and read every web address letter by letter. One of these three emails is genuinely fine.","Real school addresses end in davinciacademy.org. Threats, countdowns and password asks are never in real school mail.")}</div>`;
+    area.innerHTML=html;
+    area.querySelectorAll("[data-call]").forEach(b=>b.addEventListener("click",()=>{
+      const saidFake=b.dataset.call==="fake";
+      if(saidFake===em.fake){
+        Snd.good();
+        if(em.fake){ st.stage="hunt"; st.marks=[]; FB.in="✅ Good call — it's a fake. Now mark every red flag inside it."; FB.inCls="good"; }
+        else { st.deck.shift(); st.emailsDone++; st.stage="call"; bitSay("correct"); FB.in="✅ Good call — that one is REAL, and it's filed safe. Calling a real email fake would have failed this check: the flags matter, and so does a clean sender."; FB.inCls="good"; if(st.emailsDone===3) FB.in+=" Inbox sorted — one last decision."; }
+      } else {
+        Snd.bad(); bitSay("wrong"); rotate(st.deck); st.stage="call"; st.marks=[];
+        FB.in = em.fake? "❌ That one was a FAKE — the flags were hiding in it. The inbox deals you the next email; the fake will come back around." : "❌ That one was REAL — a clean sender and no traps. It goes back in the pile; the inbox deals you the next email.";
+        FB.inCls="try";
+      }
+      save(); renderScene();
+    }));
+    wireHints(area);
+  } else {
+    const flagIds=em.segments.filter(s=>s.flag).map(s=>s.id);
+    html+=`<p><strong>Mark the red flags.</strong> Tap each part of the email that smells wrong to mark it 🚩 (tap again to unmark). Mark exactly the flags — no more, no fewer — then press Check. A wrong check re-words the email.</p>
+    <div class="email"><div class="e-head"><div>${segBtn(em,em.segments[0],variant)}</div><div style="margin-top:6px"><strong>Subject: ${esc(em.subject)}</strong></div></div>
+    <div class="e-body">${em.segments.slice(1).map(s=>`<p>${segBtn(em,s,variant)}</p>`).join("")}</div></div>
+    <p>Marked: <strong>${st.marks.length}</strong> · <button class="btn" id="huntCheck">Check my marks</button></p>
+    <p class="feedback ${FB.inCls||""}" role="status">${FB.in||""}</p>
+    ${hintHTML("inboxhunt","There are four flags in this email: who really sent it, the pressure, the link's real address, and what it asks you to hand over.","Read addresses letter by letter. The button text lies; the address after it doesn't.")}</div>`;
+    area.innerHTML=html;
+    area.querySelectorAll("[data-seg]").forEach(b=>b.addEventListener("click",()=>{
+      const id=b.dataset.seg, i=st.marks.indexOf(id);
+      if(i>=0) st.marks.splice(i,1); else st.marks.push(id);
+      Snd.click(); save(); renderScene();
+    }));
+    $("huntCheck").addEventListener("click",()=>{
+      const want=new Set(flagIds), got=new Set(st.marks);
+      const exact=want.size===got.size && [...want].every(x=>got.has(x));
+      if(exact){ st.deck.shift(); st.emailsDone++; st.stage="call"; st.marks=[]; Snd.good(); bitSay(st.emailsDone===3?"correct":"correct"); FB.in=`✅ Every flag caught: ${em.segments.filter(s=>s.flag).map(s=>s.why.split(" — ")[0].replace("RED FLAG","").trim()).join(" · ")}. Email deleted.`; FB.inCls="good"; if(st.emailsDone===3) FB.in+=" Inbox sorted — one last decision."; }
+      else { Snd.bad(); bitSay("wrong"); st.variants[em.id]=variant+1; st.marks=[]; FB.in="❌ Not exactly the flag set — some marks are on innocent parts, or a flag is still hiding. The email re-words itself; read the new version carefully."; FB.inCls="try"; }
+      save(); renderScene();
+    });
+    wireHints(area);
+  }
+  function segBtn(em,s,variant){
+    const marked=st.marks.includes(s.id);
+    return `<button class="hotspot${marked?" found":""}" data-seg="${s.id}">${marked?"🚩 ":""}${esc(s.texts[variant % s.texts.length])}</button>`;
+  }
 }
-/* --- Room 5: Train the Bot --- */
+/* --- Room 5: Train the Bot (decks; a miss sends the card to the back) --- */
 function sceneBot(){
   const st=S.rooms.ai, area=$("sceneArea");
-  const phase=st.phase, idx=st.idx;
-  const meterPct=Math.min(100, phase*25 + (phase<2? idx*6.25 : idx*12.5));
+  const beats=(st.stage>=1?1:0)+(st.stage>=2?1:0)+(st.jdone>=2?1:0)+(st.jdone>=4?1:0);
+  const meterPct=Math.min(100, beats*25 + (st.deck&&st.deck.length? (st.stage<2? (4-st.deck.length)*6 : (st.jdone%2)*12) : 0));
   let head=`<div class="card"><h3>🤖 The little learning bot</h3>
-    <p class="muted">Bot confidence</p><div class="meter-wrap"><div class="meter-fill" style="width:${meterPct}%"></div></div>
-    <p class="muted">${phase>=4? "Fully trained and tested!" : `Stage ${phase+1} of 4`}</p>`;
-  if(phase<2){
-    const round=SORT_ROUNDS[phase], card=round.cards[idx];
-    head+=`<div class="prompt-box"><strong>${esc(round.title)}</strong><br>Sort each example into the right bin. Good examples teach good lessons.</div>
-    <div class="sort-card"><div class="s-emoji">${card.e}</div><p><strong>${esc(card.t)}</strong></p><p class="muted">Example ${idx+1} of ${round.cards.length}</p></div>
+    <p class="muted">Bot confidence</p><div class="meter-wrap"><div class="meter-fill" style="width:${meterPct}%"></div></div>`;
+  if(st.stage<2){
+    const round=SORT_ROUNDS[st.stage];
+    if(!st.deck){ st.deck=draw(round.pool.length, round.draw); save(); }
+    if(!st.deck.length){ area.innerHTML=head+`<p class="feedback good">✅ Training stage complete.</p></div>`; return; }
+    const card=round.pool[st.deck[0]];
+    head+=`<div class="prompt-box"><strong>${esc(round.title)}</strong><br>Sort each example into the right bin. A wrong bin sends the card to the back of the deck — it will come back.</div>
+    <div class="sort-card"><div class="s-emoji">${card.e}</div><p><strong>${esc(card.t)}</strong></p><p class="muted">Cards left in this round: ${st.deck.length}</p></div>
     <div class="bins">${round.bins.map(b=>`<button class="bin" data-bin="${b.id}">${esc(b.t)}</button>`).join("")}</div>
     <p class="feedback ${FB.btCls||""}" role="status">${FB.bt||""}</p>
-    ${hintHTML("bt"+phase,"Read the words on the card, not just the picture. The picture can trick you — the description tells the truth.","Ask two questions: is it alive and real? And what family does it belong to? A toy or a food with an animal's name is not the animal.")}</div>`;
+    ${hintHTML("bt"+st.stage,"Read the words on the card, not just the picture. The picture can trick you — the description tells the truth.","Ask two questions: is it alive and real? And what family does it belong to? A toy or a food with an animal's name is not the animal.")}</div>`;
     area.innerHTML=head;
     area.querySelectorAll("[data-bin]").forEach(b=>b.addEventListener("click",()=>{
       if(b.dataset.bin===card.bin){
         Snd.good(); FB.bt="✅ Taught! "+(card.fb||"The bot files that away."); FB.btCls="good";
-        if(idx+1>=round.cards.length){ st.phase=phase+1; st.idx=0; bitSay(st.phase===4?"cracked":"correct"); if(st.phase===2) FB.bt+=" Training complete — time to test it."; }
-        else { st.idx=idx+1; }
-      } else { Snd.bad(); bitSay("wrong"); FB.bt="❌ Not that bin — read the card's words once more. Teaching it wrong would teach it wrong."; FB.btCls="try"; }
+        st.deck.shift();
+        if(!st.deck.length){ st.stage++; st.deck=null; bitSay(st.stage===2?"correct":"correct"); FB.bt+=" Round complete."; }
+      } else { Snd.bad(); bitSay("wrong"); rotate(st.deck); FB.bt="❌ Not that bin. "+(card.fb||"Read the card's words once more — it comes back around at the end of the deck."); FB.btCls="try"; }
       save(); renderScene();
     }));
     wireHints(area);
-  } else if(phase<4){
-    const round=JUDGE_ROUNDS[phase-2], card=round.cards[idx];
-    head+=`<div class="prompt-box"><strong>${esc(round.title)}</strong><br>The bot makes a guess — but YOU make the call. Look for the tells.</div>
-    <div class="sort-card"><div class="s-emoji">${card.e}</div><p>${esc(card.t)}</p><p class="muted">Card ${idx+1} of ${round.cards.length}</p></div>
+  } else if(st.jdone<4){
+    if(!st.deck){ st.deck=draw(JUDGE_POOL.length, 4); save(); }
+    const card=JUDGE_POOL[st.deck[0]];
+    head+=`<div class="prompt-box"><strong>Test round — real photo, or made by a computer?</strong><br>The bot makes a guess — but YOU make the call. A wrong call sends the card to the back of the deck.</div>
+    <div class="sort-card"><div class="s-emoji">${card.e}</div><p>${esc(card.t)}</p><p class="muted">Test cards cleared: ${st.jdone} of 4 · Cards left: ${st.deck.length}</p></div>
     <div class="bins"><button class="bin" data-judge="real">📸 Real photo</button><button class="bin" data-judge="fake">🤖 Made by a computer</button></div>
     <p class="feedback ${FB.btCls||""}" role="status">${FB.bt||""}</p>
-    ${hintHTML("bt"+phase,"Check the details generators get wrong: hands and fingers, words and letters, earrings and edges, background faces.","Real photos hold together — light, shadows and spelling all agree. Fakes often shine in the middle and melt at the edges.")}</div>`;
+    ${hintHTML("btj","Check the details generators get wrong: hands and fingers, words and letters, earrings and edges, background faces.","Real photos hold together — light, shadows and spelling all agree. Fakes often shine in the middle and melt at the edges.")}</div>`;
     area.innerHTML=head;
     area.querySelectorAll("[data-judge]").forEach(b=>b.addEventListener("click",()=>{
       const saidFake=b.dataset.judge==="fake";
       if(saidFake===card.fake){
         Snd.good(); FB.bt=(card.fake?"✅ Caught it. ":"✅ Right — it's real. ")+card.why; FB.btCls="good";
-        if(idx+1>=round.cards.length){ st.phase=phase+1; st.idx=0; bitSay(st.phase===4?"cracked":"correct"); if(st.phase===4) confettiBurst(40); }
-        else st.idx=idx+1;
-      } else { Snd.bad(); bitSay("wrong"); FB.bt="❌ Look once more — check the hands, the words, the edges. "+(card.fake?"Something in this one doesn't hold together.":"This one is messy in the way real life is."); FB.btCls="try"; }
+        st.deck.shift(); st.jdone++;
+        if(st.jdone>=4){ st.deck=null; bitSay("cracked"); confettiBurst(40); }
+      } else { Snd.bad(); bitSay("wrong"); rotate(st.deck); FB.bt="❌ Look once more — check the hands, the words, the edges. The card goes to the back of the deck."; FB.btCls="try"; }
       save(); renderScene();
     }));
     wireHints(area);
@@ -795,6 +896,7 @@ function sceneBot(){
     area.innerHTML=head+`<p class="feedback good">✅ Trained on good examples and tested with sharp eyes. The AI lock printed its code above.</p></div>`;
   }
 }
+
 
 /* ============ FINAL DOOR + FINISH ============ */
 function renderFinal(){
