@@ -134,6 +134,9 @@
   .calcdisp{background:#0e1430;border:2px solid var(--line);border-radius:12px;padding:14px;text-align:right;font-size:1.5rem;font-family:"Courier New",monospace;min-height:64px;word-break:break-all}
   .poparea{position:relative;height:300px;background:var(--panel2);border:2px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}
   .bubble{position:absolute;background:none;border:none;font-size:2rem;cursor:pointer;padding:2px;animation:fadein .3s ease}
+  .chboard{display:grid;grid-template-columns:repeat(8,1fr);width:288px;max-width:100%;margin:6px auto;border:2px solid var(--line);border-radius:8px;overflow:hidden}
+  .chsq{aspect-ratio:1/1;border:none;margin:0;font-size:1.5rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+  .chsq.l{background:#f0d9b5} .chsq.d{background:#b58863} .chsq.sel{box-shadow:inset 0 0 0 3px #ffd94d} .chsq.tgt{box-shadow:inset 0 0 0 3px rgba(46,160,67,.85)} .chsq.last{filter:brightness(1.14)}
   button.homebar{border:none;cursor:pointer}
   .androidnav button{background:none;border:none;color:var(--muted);font-size:1.05rem;cursor:pointer;padding:2px 10px}
   .gamecv{display:block;margin:10px auto;background:#05070f;border:2px solid var(--line);border-radius:12px;max-width:100%}
@@ -634,7 +637,7 @@ function render(){
   $("sbTrust").textContent=S.trust;
   if(S.view==="home" || (S.dayDone && S.view==="app")){ renderHome(); return; }
   if(S.view==="peekPhotos"){ renderPeekPhotos(); return; }
-  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga","typing","vidtube","vidplay","threads","inbox","mailread"].includes(S.view)){ renderAppScreen(S.view); return; }
+  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga","chess","typing","vidtube","vidplay","threads","inbox","mailread"].includes(S.view)){ renderAppScreen(S.view); return; }
   const sc=curScene();
   $("sbClock").textContent=(sc&&sc.clock)||d.clock;
   const body=$("phoneBody");
@@ -818,7 +821,8 @@ function renderModerate(el){
 
 
 /* ============ EXTRA APPS (a real phone has more than one app) ============ */
-let POP_IV=null, popScore=0, calcExpr="";
+let POP_IV=null, popScore=0, popOver=false, popDelay=1150, calcExpr="";
+const POP_MAX=24;
 const WX = [ {d:"Monday",e:"⛅",hi:41,lo:29,n:"Grey and cold"}, {d:"Tuesday",e:"🌤️",hi:44,lo:30,n:"A little sun"}, {d:"Wednesday",e:"🌧️",hi:38,lo:31,n:"Rain after 6 PM"}, {d:"Thursday",e:"⛅",hi:40,lo:27,n:"Clearing up"}, {d:"Friday",e:"❄️",hi:35,lo:24,n:"Snow — about 2 inches"} ];
 const CAL = [ ["Monday","📚 Science homework due · 🏀 Practice 4 PM"], ["Tuesday","🎨 Art show entries close"], ["Wednesday","🧪 Science quiz · 2nd period · 📖 Book club"], ["Thursday","🏀 Game vs. North · 6 PM"], ["Friday","❄️ Snow possible · 🎉 Winter social 6 PM"] ];
 const FLAVOR_THREADS = {
@@ -916,23 +920,47 @@ function renderAppScreen(view){
   } else if(view==="games"){
     body.innerHTML=appHead("🎮","Games","the distraction arcade")+
     `<div class="appscreen"><p class="muted" style="margin-top:0">Warning: these are extremely good at eating a study hall.</p>
-     ${[["bubblepop","🫧","Bubble Pop","Sam's high score: 41"],["snake","🐍","Snake","the classic — eat, grow, don't bite yourself"],["pacman","🟡","Maze Muncher","a Pac-Man clone: clear the maze, dodge the ghosts"],["galaga","🚀","Star Defender","a Galaga clone: hold the line, pilot"],["typing","⌨️","Word Rain","typing practice — zap the falling words before they land"]].map(g=>`<button class="trackrow" data-game="${g[0]}"><span>${g[1]} ${g[2]}</span><span class="muted" style="font-size:.82rem">${g[3]}</span></button>`).join("")}
+     ${[["bubblepop","🫧","Bubble Pop","Sam's high score: 41"],["snake","🐍","Snake","the classic — eat, grow, don't bite yourself"],["pacman","🟡","Maze Muncher","a Pac-Man clone: clear the maze, dodge the ghosts"],["galaga","🚀","Star Defender","a Galaga clone: hold the line, pilot"],["typing","⌨️","Word Rain","typing practice — zap the falling words before they land"],["chess","♟️","Chess","play the computer — you pick Easy, Medium or Hard"]].map(g=>`<button class="trackrow" data-game="${g[0]}"><span>${g[1]} ${g[2]}</span><span class="muted" style="font-size:.82rem">${g[3]}</span></button>`).join("")}
      <p class="muted">Keyboard works too: arrow keys / WASD, space to fire in Star Defender.</p></div>`;
     body.querySelectorAll("[data-game]").forEach(b=>b.addEventListener("click",()=>{ S.view=b.dataset.game; save(); Snd.click(); render(); }));
   } else if(view==="bubblepop"){
     const best=+(localStorage.getItem("upstanderBubbleBest")||0);
+    if(POP_IV){ clearTimeout(POP_IV); POP_IV=null; }
+    popScore=0; popOver=false; popDelay=1150;
     body.innerHTML=appHead("🎮","Games","bubble pop — dangerously distracting")+
-    `<div class="appscreen"><p>🫧 <strong>Bubble Pop</strong> · Score: <strong id="popScore">${popScore}</strong> · Best: <strong>${Math.max(best,popScore)}</strong></p>
+    `<div class="appscreen"><p>🫧 <strong>Bubble Pop</strong> · Score: <strong id="popScore">0</strong> · Bubbles: <strong id="popCount">0</strong>/${POP_MAX} · Best: <strong>${best}</strong></p>
      <div class="poparea" id="popArea"></div>
-     <p class="muted">Sam's high score is 41. He's played during math. Twice.</p>${boardHTML("bubblepop")}</div>`;
+     <p class="muted" id="popMsg">Pop the bubbles before they fill the screen — if ${POP_MAX} pile up, the bubbles win. They start off slow. They do not stay slow.</p>
+     <div class="btn-row"><button class="btn secondary" id="popRestart">↻ Restart</button></div>${boardHTML("bubblepop")}</div>`;
     const area=$("popArea");
-    const spawn=()=>{ if(S.view!=="bubblepop"||!document.body.contains(area)) { clearInterval(POP_IV); POP_IV=null; return; }
-      if(area.children.length>7) return;
+    const upd=()=>{ const ps=$("popScore"); if(ps) ps.textContent=popScore; const pc=$("popCount"); if(pc) pc.textContent=area.children.length; };
+    const gameOver=()=>{ popOver=true; if(POP_IV){ clearTimeout(POP_IV); POP_IV=null; } Snd.bad();
+      if(popScore>best) localStorage.setItem("upstanderBubbleBest", String(popScore));
+      const m=$("popMsg"); if(m) m.innerHTML=`<strong>🫧 THE BUBBLES WIN!</strong> They filled the screen. Final score: ${popScore} — tap Restart to go again.`; };
+    const spawn=()=>{ if(S.view!=="bubblepop"||!document.body.contains(area)){ POP_IV=null; return; }
+      if(popOver) return;
+      if(area.children.length>=POP_MAX){ gameOver(); return; }
       const b=document.createElement("button"); b.className="bubble"; b.textContent="🫧";
       b.style.left=(Math.random()*82)+"%"; b.style.top=(Math.random()*78)+"%"; b.style.fontSize=(1.5+Math.random()*1.4)+"rem";
-      b.addEventListener("click",()=>{ popScore++; Snd.tone(900+Math.random()*500,0,0.08,"sine",0.08); b.remove(); const ps=$("popScore"); if(ps) ps.textContent=popScore; if(popScore>best) localStorage.setItem("upstanderBubbleBest", String(popScore)); });
-      area.appendChild(b); };
-    spawn(); POP_IV=setInterval(spawn, 850);
+      b.addEventListener("click",()=>{ if(popOver) return; popScore++; Snd.tone(900+Math.random()*500,0,0.08,"sine",0.08); b.remove(); if(popScore>best) localStorage.setItem("upstanderBubbleBest", String(popScore)); upd(); });
+      area.appendChild(b); upd();
+      popDelay=Math.max(200, 1150-popScore*22);
+      POP_IV=setTimeout(spawn, popDelay); };
+    $("popRestart").addEventListener("click",()=>{ renderAppScreen("bubblepop"); });
+    window.__pop={ count:()=>area.children.length, score:()=>popScore, over:()=>popOver, delay:()=>popDelay, spawn:()=>spawn() };
+    spawn();
+  } else if(view==="chess"){
+    body.innerHTML=appHead("🎮","Games","chess — you play White")+
+    `<div class="appscreen"><p>♟️ <strong>Chess</strong> · You are White. Tap one of your pieces, then tap a glowing square to move there.</p>
+     <div class="btn-row" id="chDiff"><button class="btn" data-diff="easy">😊 Easy</button><button class="btn" data-diff="medium">😐 Medium</button><button class="btn" data-diff="hard">😤 Hard</button></div>
+     <p id="chStatus" style="min-height:1.3em"></p>
+     <div id="chBoard" class="chboard"></div>
+     <p class="muted">Pawns that reach the far side become queens. On Hard the computer thinks longer — and plays much better.</p>
+     <div class="btn-row"><button class="btn secondary" id="chNew">↻ New game</button></div></div>`;
+    newChess(CHS? CHS.diff : "easy");
+    document.querySelectorAll("#chDiff [data-diff]").forEach(b2=>b2.addEventListener("click",()=>{ CHS.diff=b2.dataset.diff; Snd.click(); renderChess(); }));
+    $("chNew").addEventListener("click",()=>{ newChess(CHS.diff); Snd.click(); renderChess(); });
+    renderChess();
   } else if(view==="typing"){
     body.innerHTML=appHead("⌨️", "Word Rain", "typing practice")+
     `<p class="muted" style="margin-top:0">Words rain down. Type a word exactly and press nothing — it zaps the moment it matches. Three misses and the storm wins. This week's lesson words are in the rain.</p>
@@ -959,7 +987,7 @@ function renderAppScreen(view){
     wireDpad(d=>{ if(PAC) PAC.want=DIRS[d]; }); $("pacRestart").addEventListener("click",()=>{ startPac(); }); startPac();
   } else if(view==="galaga"){
     body.innerHTML=appHead("🚀","Star Defender","a Galaga clone")+
-    `<div class="appscreen"><p style="text-align:center">Score: <strong id="galScore">0</strong> · Lives: <strong id="galLives">3</strong> · Best: <strong>${+(localStorage.getItem("upstanderGalBest")||0)}</strong></p>
+    `<div class="appscreen"><p style="text-align:center">Score: <strong id="galScore">0</strong> · Lives: <strong id="galLives">3</strong> · Level: <strong id="galLevel">1</strong> · Best: <strong>${+(localStorage.getItem("upstanderGalBest")||0)}</strong></p>
      <canvas class="gamecv" id="galCv" width="300" height="340"></canvas>
      <div class="btn-row"><button class="btn secondary" id="galLeft">⬅ Hold</button><button class="btn" id="galFire">🔥 FIRE</button><button class="btn secondary" id="galRight">Hold ➡</button></div>
      <div class="btn-row"><button class="btn secondary" id="galRestart">↻ Restart</button></div>${boardHTML("galaga")}</div>`;
@@ -1090,40 +1118,216 @@ function startSnake(){
   draw();
 }
 
+/* ---- Chess (you are White, vs the computer) ---- */
+let CHS=null;
+const CH_VAL={p:100,n:320,b:330,r:500,q:900,k:0};
+const CH_GLYPH={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"};
+function chIdx(x,y){ return y*8+x; }
+function chXY(i){ return [i%8,(i/8)|0]; }
+function chIsW(p){ return !!p && p===p.toUpperCase(); }
+function chStartBoard(){ const back=["r","n","b","q","k","b","n","r"]; const b=new Array(64).fill(""); for(let x=0;x<8;x++){ b[x]=back[x]; b[8+x]="p"; b[48+x]="P"; b[56+x]=back[x].toUpperCase(); } return b; }
+function chKey(st){ return st.b.join(",")+st.turn+(st.castle.K?"K":"")+(st.castle.Q?"Q":"")+(st.castle.k?"k":"")+(st.castle.q?"q":"")+st.ep; }
+function chAttacked(bd,sq,byW){
+  const [x,y]=chXY(sq);
+  const py=byW? y+1 : y-1;
+  if(py>=0&&py<8) for(const dx of [-1,1]){ const px=x+dx; if(px>=0&&px<8&&bd[chIdx(px,py)]===(byW?"P":"p")) return true; }
+  for(const [dx,dy] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]){ const nx=x+dx,ny=y+dy; if(nx>=0&&nx<8&&ny>=0&&ny<8&&bd[chIdx(nx,ny)]===(byW?"N":"n")) return true; }
+  for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++){ if(!dx&&!dy) continue; const nx=x+dx,ny=y+dy; if(nx>=0&&nx<8&&ny>=0&&ny<8&&bd[chIdx(nx,ny)]===(byW?"K":"k")) return true; }
+  const rays=[{d:[[1,0],[-1,0],[0,1],[0,-1]],t:byW?["R","Q"]:["r","q"]},{d:[[1,1],[1,-1],[-1,1],[-1,-1]],t:byW?["B","Q"]:["b","q"]}];
+  for(const r of rays) for(const [dx,dy] of r.d){ let nx=x+dx,ny=y+dy; while(nx>=0&&nx<8&&ny>=0&&ny<8){ const p=bd[chIdx(nx,ny)]; if(p){ if(r.t.includes(p)) return true; break; } nx+=dx; ny+=dy; } }
+  return false;
+}
+function chApply(st,m){
+  const b=st.b.slice(); const piece=b[m.from]; const cap=b[m.to];
+  b[m.from]=""; b[m.to]=m.promo? (chIsW(piece)? "Q":"q") : piece;
+  if(m.ep){ const tx=chXY(m.to)[0]; b[chIdx(tx,chXY(m.from)[1])]=""; }
+  if(m.castle==="K"){ b[61]=b[63]; b[63]=""; } if(m.castle==="Q"){ b[59]=b[56]; b[56]=""; }
+  if(m.castle==="k"){ b[5]=b[7]; b[7]=""; } if(m.castle==="q"){ b[3]=b[0]; b[0]=""; }
+  const castle=Object.assign({},st.castle);
+  if(piece==="K"){ castle.K=false; castle.Q=false; } if(piece==="k"){ castle.k=false; castle.q=false; }
+  if(m.from===63||m.to===63) castle.K=false; if(m.from===56||m.to===56) castle.Q=false;
+  if(m.from===7||m.to===7) castle.k=false; if(m.from===0||m.to===0) castle.q=false;
+  return { b, turn: st.turn==="w"? "b":"w", castle, ep: m.dbl? (m.from+m.to)/2 : -1, half: (piece.toLowerCase()==="p"||cap||m.ep)? 0 : st.half+1, full: st.full+(st.turn==="b"? 1:0) };
+}
+function chMoves(st){
+  const bd=st.b, colorW=st.turn==="w", moves=[];
+  const push=(from,to,flags)=>moves.push(Object.assign({from,to},flags||{}));
+  for(let i=0;i<64;i++){ const p=bd[i]; if(!p||chIsW(p)!==colorW) continue; const [x,y]=chXY(i); const t=p.toLowerCase();
+    if(t==="p"){ const dir=colorW? -1:1, startRow=colorW? 6:1, promoRow=colorW? 0:7;
+      if(y+dir>=0&&y+dir<8){ const one=chIdx(x,y+dir); if(!bd[one]){ push(i,one,(y+dir)===promoRow? {promo:true}:null); const two=chIdx(x,y+2*dir); if(y===startRow&&!bd[two]) push(i,two,{dbl:true}); }
+        for(const dx of [-1,1]){ const nx=x+dx, ny=y+dir; if(nx<0||nx>7) continue; const j=chIdx(nx,ny); if(bd[j]&&chIsW(bd[j])!==colorW) push(i,j,ny===promoRow? {promo:true}:null); else if(j===st.ep) push(i,j,{ep:true}); } }
+    } else if(t==="n"||t==="k"){
+      const ds=t==="n"? [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]] : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for(const [dx,dy] of ds){ const nx=x+dx,ny=y+dy; if(nx<0||nx>7||ny<0||ny>7) continue; const j=chIdx(nx,ny); if(!bd[j]||chIsW(bd[j])!==colorW) push(i,j); }
+      if(t==="k"){ const home=colorW? 60:4;
+        if(i===home){ const r=st.castle;
+          if(colorW){ if(r.K&&!bd[61]&&!bd[62]&&bd[63]==="R"&&!chAttacked(bd,60,false)&&!chAttacked(bd,61,false)&&!chAttacked(bd,62,false)) push(i,62,{castle:"K"});
+                      if(r.Q&&!bd[59]&&!bd[58]&&!bd[57]&&bd[56]==="R"&&!chAttacked(bd,60,false)&&!chAttacked(bd,59,false)&&!chAttacked(bd,58,false)) push(i,58,{castle:"Q"}); }
+          else { if(r.k&&!bd[5]&&!bd[6]&&bd[7]==="r"&&!chAttacked(bd,4,true)&&!chAttacked(bd,5,true)&&!chAttacked(bd,6,true)) push(i,6,{castle:"k"});
+                 if(r.q&&!bd[3]&&!bd[2]&&!bd[1]&&bd[0]==="r"&&!chAttacked(bd,4,true)&&!chAttacked(bd,3,true)&&!chAttacked(bd,2,true)) push(i,2,{castle:"q"}); } } }
+    } else {
+      const dirs=t==="b"? [[1,1],[1,-1],[-1,1],[-1,-1]] : t==="r"? [[1,0],[-1,0],[0,1],[0,-1]] : [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+      for(const [dx,dy] of dirs){ let nx=x+dx,ny=y+dy; while(nx>=0&&nx<8&&ny>=0&&ny<8){ const j=chIdx(nx,ny); if(!bd[j]) push(i,j); else { if(chIsW(bd[j])!==colorW) push(i,j); break; } nx+=dx; ny+=dy; } }
+    }
+  }
+  return moves.filter(m=>{ const cp=chApply(st,m); return !chAttacked(cp.b, cp.b.indexOf(colorW?"K":"k"), !colorW); });
+}
+function chEval(st){
+  let s=0;
+  for(let i=0;i<64;i++){ const p=st.b[i]; if(!p) continue; const [x,y]=chXY(i); const w=chIsW(p); const t=p.toLowerCase(); let v=CH_VAL[t];
+    const cx=3.5-Math.abs(x-3.5), cy=3.5-Math.abs(y-3.5);
+    if(t==="p") v+=(w? (6-y):(y-1))*5+(cx>2? 4:0);
+    else if(t==="n") v+=(cx+cy)*5;
+    else if(t==="b") v+=(cx+cy)*3;
+    else if(t==="q") v+=(cx+cy)*1;
+    else if(t==="r") v+=(w? (y===1? 12:0):(y===6? 12:0));
+    s+=w? v:-v; }
+  return s;
+}
+function chSearch(st,depth,alpha,beta,ply){
+  const moves=chMoves(st);
+  if(!moves.length){ return chAttacked(st.b, st.b.indexOf(st.turn==="w"?"K":"k"), st.turn!=="w")? -100000+ply : 0; }
+  if(st.half>=100) return 0;
+  if(depth===0) return (st.turn==="w"? 1:-1)*chEval(st);
+  moves.sort((a,b2)=> (CH_VAL[(st.b[b2.to]||"").toLowerCase()]||0)-(CH_VAL[(st.b[a.to]||"").toLowerCase()]||0));
+  let best=-Infinity;
+  for(const m of moves){ const sc=-chSearch(chApply(st,m),depth-1,-beta,-alpha,ply+1); if(sc>best) best=sc; if(best>alpha) alpha=best; if(alpha>=beta) break; }
+  return best;
+}
+function chAiMove(st){
+  const moves=chMoves(st); if(!moves.length) return null;
+  const diff=CHS? CHS.diff:"medium";
+  if(diff==="easy"&&Math.random()<0.35) return moves[Math.floor(Math.random()*moves.length)];
+  const depth=diff==="easy"? 1 : diff==="medium"? 2 : 3;
+  let best=-Infinity; const cands=[];
+  for(const m of moves){ const sc=-chSearch(chApply(st,m),depth-1,-Infinity,Infinity,1)+(diff==="easy"? Math.random()*30 : diff==="medium"? Math.random()*6 : 0);
+    if(sc>best+0.001){ best=sc; cands.length=0; cands.push(m); } else if(Math.abs(sc-best)<=0.001) cands.push(m); }
+  return cands[Math.floor(Math.random()*cands.length)];
+}
+function chEnd(st){
+  const mv=chMoves(st);
+  const inChk=chAttacked(st.b, st.b.indexOf(st.turn==="w"?"K":"k"), st.turn!=="w");
+  if(!mv.length){ if(inChk) return st.turn==="w"? "<strong>Checkmate — the computer wins.</strong> Tap New game to try again." : "<strong>Checkmate — YOU WIN! 🏆</strong> Tap New game to go again."; return "<strong>Stalemate — a draw.</strong> Nobody has a legal move. Tap New game."; }
+  const rest=st.b.filter(p=>p&&p.toLowerCase()!=="k");
+  if(rest.length===0) return "<strong>Draw</strong> — only the two kings are left.";
+  if(rest.length===1&&["b","n"].includes(rest[0].toLowerCase())) return "<strong>Draw</strong> — not enough pieces left to force a checkmate.";
+  if(st.half>=100) return "<strong>Draw</strong> — fifty moves with no capture and no pawn move.";
+  if(CHS&&CHS.seen&&CHS.seen[chKey(st)]>=3) return "<strong>Draw</strong> — the same position came up three times.";
+  return "";
+}
+function newChess(diff){
+  CHS={ b:chStartBoard(), turn:"w", castle:{K:true,Q:true,k:true,q:true}, ep:-1, half:0, full:1, over:"", sel:-1, legal:[], last:null, diff:diff||"easy", busy:false, gen:(CHS? CHS.gen+1:1), seen:{} };
+  CHS.seen[chKey(CHS)]=1; CHS.legal=chMoves(CHS);
+}
+function renderChess(){
+  const bd=$("chBoard"); if(!bd||!CHS) return;
+  const inCheck=chAttacked(CHS.b, CHS.b.indexOf(CHS.turn==="w"?"K":"k"), CHS.turn!=="w");
+  let h="";
+  for(let i=0;i<64;i++){ const [x,y]=chXY(i); const p=CHS.b[i];
+    const tgt=CHS.sel>=0&&CHS.legal.some(m=>m.from===CHS.sel&&m.to===i);
+    const cls=["chsq",(x+y)%2? "d":"l",CHS.sel===i? "sel":"",tgt? "tgt":"",CHS.last&&(CHS.last.from===i||CHS.last.to===i)? "last":""].join(" ");
+    h+=`<button class="${cls}" data-ch="${i}"${p? ` style="color:${chIsW(p)? "#ffffff":"#171a26"}"`:''}>${p? CH_GLYPH[p.toLowerCase()]:""}</button>`; }
+  bd.innerHTML=h;
+  bd.querySelectorAll("[data-ch]").forEach(btn=>btn.addEventListener("click",()=>chTap(+btn.dataset.ch)));
+  const st=$("chStatus");
+  if(st){ if(CHS.over) st.innerHTML=CHS.over; else if(CHS.busy) st.textContent="Computer is thinking…"; else st.textContent=CHS.turn==="w"? (inCheck? "Your move — careful, your king is in check!" : "Your move.") : "Computer is thinking…"; }
+  document.querySelectorAll("#chDiff [data-diff]").forEach(b2=>{ const on=CHS.diff===b2.dataset.diff; b2.classList.toggle("primary",on); b2.classList.toggle("secondary",!on); });
+}
+function chAfterMove(m){
+  CHS.last=m; CHS.sel=-1;
+  const k=chKey(CHS); CHS.seen[k]=(CHS.seen[k]||0)+1;
+  CHS.over=chEnd(CHS); CHS.legal=CHS.over? [] : chMoves(CHS);
+}
+function chDoMove(m){
+  const gen=CHS.gen;
+  Object.assign(CHS, chApply(CHS,m)); Snd.good(); chAfterMove(m); renderChess();
+  if(!CHS.over&&CHS.turn==="b"){ CHS.busy=true; renderChess();
+    setTimeout(()=>{ if(!CHS||CHS.gen!==gen||S.view!=="chess") return; const am=chAiMove(CHS); if(am){ Object.assign(CHS, chApply(CHS,am)); chAfterMove(am); } CHS.busy=false; renderChess(); }, 300); }
+}
+function chTap(i){
+  if(!CHS||CHS.over||CHS.busy||CHS.turn!=="w") return;
+  const p=CHS.b[i];
+  if(CHS.sel>=0){ const m=CHS.legal.find(m=>m.from===CHS.sel&&m.to===i); if(m){ chDoMove(m); return; } }
+  if(p&&chIsW(p)){ CHS.sel=i; Snd.click(); } else CHS.sel=-1;
+  renderChess();
+}
+window.__chess={
+  state:()=>CHS, moves:()=>CHS? chMoves(CHS):[],
+  move:(f,t)=>{ if(!CHS) return false; const m=CHS.legal.find(m=>m.from===f&&m.to===t); if(!m) return false; Object.assign(CHS, chApply(CHS,m)); chAfterMove(m); renderChess(); return true; },
+  ai:()=>CHS? chAiMove(CHS):null,
+  newGame:(d)=>{ newChess(d); renderChess(); },
+  load:(arr,turn)=>{ CHS={ b:arr.slice(), turn:turn||"w", castle:{K:false,Q:false,k:false,q:false}, ep:-1, half:0, full:1, over:"", sel:-1, legal:[], last:null, diff:"hard", busy:false, gen:(CHS? CHS.gen+1:1), seen:{} }; CHS.seen[chKey(CHS)]=1; CHS.legal=chMoves(CHS); renderChess(); }
+};
+
 /* ---- Maze Muncher (Pac-Man clone) ---- */
-const PACMAP=[ "###############", "#......#......#", "#.##...#...##.#", "#..#.......#..#", "##.#.#####.#.##", "#....#...#....#", "#.##.#...#.##.#", "#....##.##....#", "#.##.......##.#", "#..#.##.##.#..#", "##...#...#...##", "#......#......#", "###############" ];
+const PACMAP=[ "###############", "#o.....#.....o#", "#.##...#...##.#", "#..#.......#..#", "##.#.#####.#.##", "#....#...#....#", "#.##.#...#.##.#", "#....##.##....#", "#.##.......##.#", "#..#.##.##.#..#", "##...#...#...##", "#o.....#.....o#", "###############" ];
 function startPac(){
   const ctx=ctxOf("pacCv"); if(!ctx) return;
   if(PAC&&PAC.iv) clearInterval(PAC.iv);
-  let pellets=new Set();
-  PACMAP.forEach((row,y)=>{ [...row].forEach((c,x)=>{ if(c===".") pellets.add(x+","+y); }); });
-  PAC={ p:{x:7,y:10}, dir:{x:0,y:0}, want:{x:-1,y:0}, pellets, score:0, lives:3, over:false, iv:null, tick:0,
-        ghosts:[ {x:6,y:6,c:"#e5484d"}, {x:7,y:6,c:"#ff9de2"}, {x:8,y:6,c:"#37c8d9"} ] };
+  let pellets=new Set(), powers=new Set();
+  PACMAP.forEach((row,y)=>{ [...row].forEach((c,x)=>{ if(c===".") pellets.add(x+","+y); if(c==="o") powers.add(x+","+y); }); });
+  const STARTS=[ {x:6,y:6}, {x:7,y:6}, {x:8,y:6} ];
+  PAC={ p:{x:7,y:10}, dir:{x:0,y:0}, want:{x:-1,y:0}, face:{x:-1,y:0}, pellets, powers, score:0, lives:3, over:false, won:false, iv:null, tick:0, fright:0, safe:10, modeT:0,
+        ghosts:[ {x:6,y:6,c:"#e5484d",dx:1,dy:0,home:{x:13,y:1},wait:0}, {x:7,y:6,c:"#ff9de2",dx:0,dy:-1,home:{x:1,y:1},wait:7}, {x:8,y:6,c:"#37c8d9",dx:-1,dy:0,home:{x:13,y:11},wait:14} ] };
   const solid=(x,y)=> PACMAP[y]===undefined || PACMAP[y][x]==="#";
   const el=id=>$(id);
+  const setScore=()=>{ const s=el("pacScore"); if(s) s.textContent=PAC.score; };
+  const saveBest=()=>{ const b=+(localStorage.getItem("upstanderPacBest")||0); if(PAC.score>b) localStorage.setItem("upstanderPacBest",String(PAC.score)); };
   const draw=()=>{ ctx.fillStyle="#05070f"; ctx.fillRect(0,0,300,260);
     PACMAP.forEach((row,y)=>{ [...row].forEach((c,x)=>{ if(c==="#"){ ctx.fillStyle="#2440a8"; ctx.fillRect(x*20+1,y*20+1,18,18); } }); });
     ctx.fillStyle="#ffd98a"; PAC.pellets.forEach(k=>{ const [x,y]=k.split(",").map(Number); ctx.beginPath(); ctx.arc(x*20+10,y*20+10,3,0,7); ctx.fill(); });
-    const mouth=PAC.tick%2? 0.25:0.05, a=Math.atan2(PAC.dir.y||0,PAC.dir.x||1);
-    ctx.fillStyle="#ffe14d"; ctx.beginPath(); ctx.moveTo(PAC.p.x*20+10,PAC.p.y*20+10); ctx.arc(PAC.p.x*20+10,PAC.p.y*20+10,9,a+mouth*Math.PI,(a+(2-mouth)*Math.PI)); ctx.closePath(); ctx.fill();
-    PAC.ghosts.forEach(g=>{ ctx.fillStyle=g.c; ctx.beginPath(); ctx.arc(g.x*20+10,g.y*20+10,9,Math.PI,0); ctx.lineTo(g.x*20+19,g.y*20+19); ctx.lineTo(g.x*20+1,g.y*20+19); ctx.closePath(); ctx.fill();
-      ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(g.x*20+6,g.y*20+8,3,0,7); ctx.arc(g.x*20+14,g.y*20+8,3,0,7); ctx.fill(); ctx.fillStyle="#123"; ctx.beginPath(); ctx.arc(g.x*20+6,g.y*20+8,1.6,0,7); ctx.arc(g.x*20+14,g.y*20+8,1.6,0,7); ctx.fill(); });
+    PAC.powers.forEach(k=>{ const [x,y]=k.split(",").map(Number); ctx.fillStyle=(PAC.tick%2? "#fff3a0":"#ffd94d"); ctx.beginPath(); ctx.arc(x*20+10,y*20+10,(PAC.tick%2? 6:5),0,7); ctx.fill(); });
+    if(!(PAC.safe>0 && PAC.tick%2===0 && !PAC.over)){ const mouth=PAC.tick%2? 0.25:0.05, a=Math.atan2(PAC.face.y,PAC.face.x);
+      ctx.fillStyle="#ffe14d"; ctx.beginPath(); ctx.moveTo(PAC.p.x*20+10,PAC.p.y*20+10); ctx.arc(PAC.p.x*20+10,PAC.p.y*20+10,9,a+mouth*Math.PI,a+(2-mouth)*Math.PI); ctx.closePath(); ctx.fill(); }
+    PAC.ghosts.forEach(g=>{ const fr=PAC.fright>0; ctx.fillStyle=fr? "#2631d8":g.c; ctx.beginPath(); ctx.arc(g.x*20+10,g.y*20+10,9,Math.PI,0); ctx.lineTo(g.x*20+19,g.y*20+19); ctx.lineTo(g.x*20+1,g.y*20+19); ctx.closePath(); ctx.fill();
+      ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(g.x*20+6,g.y*20+8,3,0,7); ctx.arc(g.x*20+14,g.y*20+8,3,0,7); ctx.fill();
+      if(!fr){ ctx.fillStyle="#123"; ctx.beginPath(); ctx.arc(g.x*20+6,g.y*20+8,1.6,0,7); ctx.arc(g.x*20+14,g.y*20+8,1.6,0,7); ctx.fill(); } });
     if(PAC.over){ ctx.fillStyle="rgba(0,0,0,.72)"; ctx.fillRect(0,0,300,260); ctx.fillStyle="#fff"; ctx.font="bold 24px system-ui"; ctx.textAlign="center"; ctx.fillText(PAC.won? "MAZE CLEARED!" : "GAME OVER",150,120); ctx.font="15px system-ui"; ctx.fillText("Score "+PAC.score+" — tap Restart",150,148); } };
+  const hitGhost=(g,i)=>{
+    if(PAC.fright>0){ PAC.score+=200; setScore(); Snd.good(); g.x=STARTS[i].x; g.y=STARTS[i].y; g.wait=10; g.dx=0; g.dy=1; return; }
+    if(PAC.safe>0||PAC.over) return;
+    PAC.lives--; const l=el("pacLives"); if(l) l.textContent=Math.max(PAC.lives,0); Snd.bad();
+    if(PAC.lives<=0){ PAC.over=true; PAC.won=false; saveBest(); return; }
+    PAC.p={x:7,y:10}; PAC.dir={x:0,y:0}; PAC.want={x:-1,y:0}; PAC.face={x:-1,y:0}; PAC.fright=0; PAC.safe=14;
+    PAC.ghosts.forEach((g2,j)=>{ g2.x=STARTS[j].x; g2.y=STARTS[j].y; g2.wait=j*7; });
+  };
+  const ghostStep=(g,i)=>{
+    if(g.wait>0){ g.wait--; return; }
+    let opts=Object.values(DIRS).filter(d=>!solid(g.x+d.x,g.y+d.y));
+    if(!opts.length) return;
+    const fwd=opts.filter(d=>!(d.x===-g.dx&&d.y===-g.dy));
+    if(fwd.length) opts=fwd;
+    const others=PAC.ghosts.filter(o=>o!==g);
+    const free=opts.filter(d=>!others.some(o=>o.x===g.x+d.x&&o.y===g.y+d.y));
+    if(free.length) opts=free;
+    let pick;
+    if(PAC.fright>0){
+      opts.sort((a,b)=>(Math.abs(g.x+b.x-PAC.p.x)+Math.abs(g.y+b.y-PAC.p.y))-(Math.abs(g.x+a.x-PAC.p.x)+Math.abs(g.y+a.y-PAC.p.y)));
+      pick=opts[0];
+    } else {
+      let target;
+      if((PAC.modeT%110)>=80) target=g.home;
+      else if(i===1) target={ x:PAC.p.x+PAC.face.x*3, y:PAC.p.y+PAC.face.y*3 };
+      else target=PAC.p;
+      if(Math.random()<(i===2? 0.35:0.18)) pick=opts[Math.floor(Math.random()*opts.length)];
+      else { opts.sort((a,b)=>(Math.abs(g.x+a.x-target.x)+Math.abs(g.y+a.y-target.y))-(Math.abs(g.x+b.x-target.x)+Math.abs(g.y+b.y-target.y))); pick=opts[0]; }
+    }
+    g.x+=pick.x; g.y+=pick.y; g.dx=pick.x; g.dy=pick.y;
+  };
   PAC.iv=setInterval(()=>{ if(S.view!=="pacman"){ stopGames(); return; }
     if(PAC.over){ draw(); return; }
-    PAC.tick++;
+    PAC.tick++; PAC.modeT++;
+    if(PAC.fright>0) PAC.fright--;
+    if(PAC.safe>0) PAC.safe--;
     if(!solid(PAC.p.x+PAC.want.x,PAC.p.y+PAC.want.y)) PAC.dir=PAC.want;
-    if(!solid(PAC.p.x+PAC.dir.x,PAC.p.y+PAC.dir.y)){ PAC.p.x+=PAC.dir.x; PAC.p.y+=PAC.dir.y; }
+    if(!solid(PAC.p.x+PAC.dir.x,PAC.p.y+PAC.dir.y)){ PAC.p.x+=PAC.dir.x; PAC.p.y+=PAC.dir.y; if(PAC.dir.x||PAC.dir.y) PAC.face={x:PAC.dir.x,y:PAC.dir.y}; }
     const key=PAC.p.x+","+PAC.p.y;
-    if(PAC.pellets.has(key)){ PAC.pellets.delete(key); PAC.score+=10; const s=el("pacScore"); if(s) s.textContent=PAC.score; if(PAC.pellets.size===0){ PAC.over=true; PAC.won=true; const b=+(localStorage.getItem("upstanderPacBest")||0); if(PAC.score>b) localStorage.setItem("upstanderPacBest",String(PAC.score)); } }
-    if(PAC.tick%1===0) PAC.ghosts.forEach(g=>{
-      const opts=Object.values(DIRS).filter(d=>!solid(g.x+d.x,g.y+d.y));
-      opts.sort((d1,d2)=>{ const r=Math.random()<0.35? (Math.random()-0.5)*8:0; return (Math.abs(g.x+d1.x-PAC.p.x)+Math.abs(g.y+d1.y-PAC.p.y)+r) - (Math.abs(g.x+d2.x-PAC.p.x)+Math.abs(g.y+d2.y-PAC.p.y)); });
-      if(opts.length){ g.x+=opts[0].x; g.y+=opts[0].y; }
-      if(g.x===PAC.p.x&&g.y===PAC.p.y){ PAC.lives--; const l=el("pacLives"); if(l) l.textContent=Math.max(PAC.lives,0); Snd.bad();
-        if(PAC.lives<=0){ PAC.over=true; PAC.won=false; const b=+(localStorage.getItem("upstanderPacBest")||0); if(PAC.score>b) localStorage.setItem("upstanderPacBest",String(PAC.score)); }
-        else { PAC.p={x:7,y:10}; PAC.dir={x:0,y:0}; PAC.ghosts.forEach((g2,i)=>{ g2.x=6+i; g2.y=6; }); } }
-    });
+    if(PAC.pellets.has(key)){ PAC.pellets.delete(key); PAC.score+=10; setScore(); }
+    if(PAC.powers.has(key)){ PAC.powers.delete(key); PAC.score+=50; PAC.fright=30; setScore(); Snd.good(); }
+    if(PAC.pellets.size===0&&PAC.powers.size===0){ PAC.over=true; PAC.won=true; saveBest(); }
+    PAC.ghosts.forEach((g,i)=>{ if(!PAC.over&&g.x===PAC.p.x&&g.y===PAC.p.y) hitGhost(g,i); });
+    if(!PAC.over){ const moveGhosts = PAC.fright>0 ? (PAC.tick%2===0) : (PAC.tick%4!==3);
+      if(moveGhosts) PAC.ghosts.forEach((g,i)=>{ if(g.x===PAC.p.x&&g.y===PAC.p.y){ hitGhost(g,i); return; } ghostStep(g,i); if(g.x===PAC.p.x&&g.y===PAC.p.y) hitGhost(g,i); }); }
     draw();
   },170);
   draw();
@@ -1134,25 +1338,26 @@ function galFire(){ if(!GAL||GAL.over) return; if(GAL.bullets.length<3){ GAL.bul
 function startGal(){
   const ctx=ctxOf("galCv"); if(!ctx) return;
   if(GAL&&GAL.raf) cancelAnimationFrame(GAL.raf);
-  const foes=[]; for(let r=0;r<3;r++) for(let c=0;c<5;c++) foes.push({x:45+c*42, y:44+r*36, r, alive:true, dive:false, dy:0});
-  GAL={ x:150, left:false, right:false, bullets:[], shots:[], foes, score:0, lives:3, over:false, won:false, t:0, raf:null, lastShot:0 };
+  const galWave=lvl=>{ const rows=Math.min(3+(lvl-1),5), cols=lvl>=3? 6:5, x0=cols===6? 34:45; const fs=[]; for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) fs.push({x:x0+c*42, y:44+r*36, r, alive:true, dive:false, dy:0}); return fs; };
+  GAL={ x:150, left:false, right:false, bullets:[], shots:[], foes:galWave(1), score:0, lives:3, over:false, won:false, t:0, raf:null, lastShot:0, lvl:1, between:0 };
   const drawShip=(x,y)=>{ ctx.fillStyle="#7ce3a1"; ctx.beginPath(); ctx.moveTo(x,y-12); ctx.lineTo(x-10,y+10); ctx.lineTo(x,y+4); ctx.lineTo(x+10,y+10); ctx.closePath(); ctx.fill(); };
-  const drawFoe=f=>{ ctx.fillStyle=["#e5484d","#ff9de2","#37c8d9"][f.r]; ctx.beginPath(); ctx.arc(f.x,f.y,10,0,7); ctx.fill(); ctx.fillStyle="#ffd98a"; ctx.fillRect(f.x-14,f.y-2,6,4); ctx.fillRect(f.x+8,f.y-2,6,4); ctx.fillStyle="#05070f"; ctx.beginPath(); ctx.arc(f.x-3,f.y-1,2,0,7); ctx.arc(f.x+3,f.y-1,2,0,7); ctx.fill(); };
+  const drawFoe=f=>{ ctx.fillStyle=["#e5484d","#ff9de2","#37c8d9","#ffb84d","#9dff57"][f.r%5]; ctx.beginPath(); ctx.arc(f.x,f.y,10,0,7); ctx.fill(); ctx.fillStyle="#ffd98a"; ctx.fillRect(f.x-14,f.y-2,6,4); ctx.fillRect(f.x+8,f.y-2,6,4); ctx.fillStyle="#05070f"; ctx.beginPath(); ctx.arc(f.x-3,f.y-1,2,0,7); ctx.arc(f.x+3,f.y-1,2,0,7); ctx.fill(); };
   const frame=()=>{ if(S.view!=="galaga"){ stopGames(); return; }
     GAL.t++;
     if(!GAL.over){
+      if(GAL.between>0){ GAL.between--; if(GAL.between===0){ GAL.lvl++; GAL.foes=galWave(GAL.lvl); GAL.lastShot=GAL.t; GAL.lives=Math.min(5,GAL.lives+1); const lv=el2("galLevel"); if(lv) lv.textContent=GAL.lvl; const li=el2("galLives"); if(li) li.textContent=GAL.lives; } }
       if(GAL.left) GAL.x=Math.max(16,GAL.x-4); if(GAL.right) GAL.x=Math.min(284,GAL.x+4);
       const sway=Math.sin(GAL.t/40)*22;
-      GAL.foes.forEach(f=>{ if(!f.alive) return; if(f.dive){ f.y+=2.2; f.x+=Math.sin((GAL.t+f.r*30)/14)*1.6; if(f.y>356){ f.dive=false; f.y=44+f.r*36; } } else { f.y=44+f.r*36; f.x+=0; f.baseX=f.baseX===undefined? f.x : f.baseX; f.x=f.baseX+sway; } });
-      if(GAL.t%150===0){ const divers=GAL.foes.filter(f=>f.alive&&!f.dive); if(divers.length) divers[Math.floor(Math.random()*divers.length)].dive=true; }
-      if(GAL.t-GAL.lastShot>95){ const shooters=GAL.foes.filter(f=>f.alive); if(shooters.length){ const f=shooters[Math.floor(Math.random()*shooters.length)]; GAL.shots.push({x:f.x,y:f.y+10}); GAL.lastShot=GAL.t; } }
+      GAL.foes.forEach(f=>{ if(!f.alive) return; if(f.dive){ f.y+=2.2+Math.min(1.8,(GAL.lvl-1)*0.3); f.x+=Math.sin((GAL.t+f.r*30)/14)*1.6; if(f.y>356){ f.dive=false; f.y=44+f.r*36; } } else { f.y=44+f.r*36; f.x+=0; f.baseX=f.baseX===undefined? f.x : f.baseX; f.x=f.baseX+sway; } });
+      if(GAL.t%Math.max(70,150-(GAL.lvl-1)*14)===0){ const divers=GAL.foes.filter(f=>f.alive&&!f.dive); if(divers.length) divers[Math.floor(Math.random()*divers.length)].dive=true; }
+      if(GAL.t-GAL.lastShot>Math.max(42,95-(GAL.lvl-1)*9)){ const shooters=GAL.foes.filter(f=>f.alive); if(shooters.length){ const f=shooters[Math.floor(Math.random()*shooters.length)]; GAL.shots.push({x:f.x,y:f.y+10}); GAL.lastShot=GAL.t; } }
       GAL.bullets=GAL.bullets.filter(b=>b.y>-8); GAL.bullets.forEach(b=>b.y-=6);
       GAL.shots=GAL.shots.filter(s2=>s2.y<348); GAL.shots.forEach(s2=>s2.y+=3.4);
       GAL.bullets.forEach(b=>{ GAL.foes.forEach(f=>{ if(f.alive&&Math.abs(f.x-b.x)<13&&Math.abs(f.y-b.y)<13){ f.alive=false; b.y=-99; GAL.score+=50; const s=el2("galScore"); if(s) s.textContent=GAL.score; Snd.good(); } }); });
       const hitPlayer=(arr,rad)=>arr.some(o=>Math.abs(o.x-GAL.x)<rad&&Math.abs(o.y-312)<rad);
       const foeHit=GAL.foes.some(f=>f.alive&&Math.abs(f.x-GAL.x)<16&&Math.abs(f.y-312)<16);
       if(hitPlayer(GAL.shots,12)||foeHit){ GAL.lives--; const l=el2("galLives"); if(l) l.textContent=Math.max(GAL.lives,0); GAL.shots=[]; Snd.bad(); if(GAL.lives<=0){ GAL.over=true; } }
-      if(GAL.foes.every(f=>!f.alive)){ GAL.over=true; GAL.won=true; }
+      if(GAL.foes.every(f=>!f.alive)&&GAL.between<=0){ GAL.between=100; GAL.bullets=[]; GAL.shots=[]; }
       if(GAL.over){ const b=+(localStorage.getItem("upstanderGalBest")||0); if(GAL.score>b) localStorage.setItem("upstanderGalBest",String(GAL.score)); }
     }
     ctx.fillStyle="#05070f"; ctx.fillRect(0,0,300,340);
@@ -1160,6 +1365,7 @@ function startGal(){
     GAL.foes.forEach(f=>{ if(f.alive) drawFoe(f); });
     ctx.fillStyle="#ffe14d"; GAL.bullets.forEach(b=>ctx.fillRect(b.x-2,b.y-7,4,9));
     ctx.fillStyle="#ff7b72"; GAL.shots.forEach(s2=>ctx.fillRect(s2.x-2,s2.y,4,8));
+    if(GAL.between>0){ ctx.fillStyle="#fff"; ctx.font="bold 24px system-ui"; ctx.textAlign="center"; ctx.fillText("LEVEL "+GAL.lvl+" CLEARED!",150,150); ctx.font="15px system-ui"; ctx.fillText("Level "+(GAL.lvl+1)+" incoming — +1 ship",150,178); }
     if(!(GAL.over&&!GAL.won)) drawShip(GAL.x,312);
     if(GAL.over){ ctx.fillStyle="rgba(0,0,0,.72)"; ctx.fillRect(0,0,300,340); ctx.fillStyle="#fff"; ctx.font="bold 24px system-ui"; ctx.textAlign="center"; ctx.fillText(GAL.won? "SECTOR CLEARED!" : "GAME OVER",150,160); ctx.font="15px system-ui"; ctx.fillText("Score "+GAL.score+" — tap Restart",150,188); }
     GAL.raf=requestAnimationFrame(frame);
@@ -1273,7 +1479,7 @@ function showNotif(n){
   clearTimeout(notifTimer); notifTimer=setTimeout(hideNotif, 7000);
 }
 function hideNotif(){ $("notif").classList.add("hidden"); clearTimeout(notifTimer); }
-const FUN_VIEWS=["music","weather","games","calendar","calc","bubblepop","snake","pacman","galaga","typing","flavor","vidtube","vidplay"];
+const FUN_VIEWS=["music","weather","games","calendar","calc","bubblepop","snake","pacman","galaga","chess","typing","flavor","vidtube","vidplay"];
 const FUN_APPS=["music","weather","games","calendar","calc","vidtube"];
 function noteProgress(){
   if(!S.locked) return;
