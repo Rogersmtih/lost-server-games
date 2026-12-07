@@ -302,6 +302,7 @@
       </div>
       <p class="muted">Your personal seal — built from your name, so it matches nobody else's:</p>
       <div class="passphrase" id="finishSeal"></div>
+      <p id="finishCross" class="muted" style="margin-top:12px"></p>
       <p style="margin-top:14px"><strong>📸 Show you're done:</strong> take a screenshot of this whole screen and turn it in the way your teacher asked. Your teacher can check the seal against your name — a copied screenshot won't match.</p>
       <div class="btn-row" style="justify-content:center">
         <button class="btn secondary" id="finishPhoneBtn">Back to the phone</button>
@@ -1364,6 +1365,7 @@ function finishGame(){
     `<p style="margin-top:10px">❤️ Casey ended at <strong>${S.heart}/10</strong> · 🤝 Trust <strong>${S.trust}/10</strong>${S.flags.evidence? " · 📸 You saved the evidence" : ""}${S.flags.reported? " · 🚩 You filed the report" : ""}${S.flags.emailedAdult? " · ✉️ You emailed an adult" : ""}${S.flags.acted911? " · 📞 You made the call" : S.flags.toldAdult? " · 🗣️ You got an adult moving" : ""}</p>`;
   const seal=personalSeal(S.name);
   $("finishSeal").textContent = seal? seal : "No name entered — go back to the start and add your name, so this screen is yours.";
+  const fx=document.getElementById("finishCross"); if(fx) fx.textContent = seal? "🗄️ Headed to The Lost Server next? Enter UP-"+seal+" on its start screen — your sprite gets a phone of its own." : "";
   const stars=weekStars();
   const starLine={ 4:"Casey thrived, the evidence held, and an adult or the platform heard it from you. That's the whole job.", 3:"Casey got through it — with some bumps, and they're all in your recap. One stronger route at one moment changes this.", 2:"You finished the week. The recap above is the honest story of it — and now you know exactly which taps you'd change." }[stars];
   $("finishStars").innerHTML="⭐".repeat(stars)+`<br><span style="font-size:.95rem">${esc(starLine)}</span>`;

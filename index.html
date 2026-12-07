@@ -54,6 +54,9 @@
   .shelf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
   .filecard{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px;text-align:left}
   .filecard .fe{font-size:1.7rem}
+  body.rm *, body.rm *::before, body.rm *::after{animation:none!important;transition:none!important}
+  body.pf{font-family:"Segoe UI",Verdana,Geneva,sans-serif;letter-spacing:.03em}
+  body.hc{--muted:#ddd9f5;--line:#6f6aa8}
   .spritebar{display:flex;gap:12px;align-items:center;background:#171233;border:2px solid #6b5518;border-radius:var(--radius);padding:10px 14px;margin:12px 0}
   .sprite-face{font-size:2.6rem;line-height:1}
   .sprite-face.mood-excited{animation:avbounce .6s ease infinite}
@@ -195,6 +198,14 @@
         <button id="sndOn" aria-pressed="true">🔊 On</button>
         <button id="sndOff" aria-pressed="false">🔇 Off</button>
       </div>
+      <label for="dailyIn">Daily code (only if your teacher gave you one)</label>
+      <input type="text" id="dailyIn" autocomplete="off" placeholder="Optional — everyone with the same code gets the same deals">
+      <label>Comfort settings</label>
+      <div class="seg" role="group" aria-label="Comfort settings">
+        <button id="rmBtn" aria-pressed="false">🎞️ Reduce motion</button>
+        <button id="pfBtn" aria-pressed="false">🔤 Plain font</button>
+        <button id="hcBtn" aria-pressed="false">◐ High contrast</button>
+      </div>
       <div class="btn-row">
         <button class="btn" id="startBtn">▶ Enter the Archive</button>
         <button class="btn secondary hidden" id="resetBtn">Start over</button>
@@ -204,6 +215,13 @@
         <h3 style="margin:.2em 0">🔁 Switching devices?</h3>
         <p class="muted">Progress saves on this device by itself. To move to a different device, tap 💾 on the map screen while playing, copy your resume code, carry it over (a school Doc or an email to yourself works), and paste it here.</p>
         <textarea id="resumeIn" rows="3" style="width:100%;box-sizing:border-box" placeholder="Paste a resume code (it starts with LS1-)"></textarea>
+      </div>
+      <div style="margin-top:16px;border-top:2px solid var(--line);padding-top:14px">
+        <h3 style="margin:.2em 0">📱 Played The Upstander?</h3>
+        <p class="muted">Finish that game and it hands you a code. Enter it here (with the same name) and your sprite gets a phone of its own.</p>
+        <div class="btn-row"><input type="text" id="crossIn" placeholder="UP-…" style="flex:1"><button class="btn secondary" id="crossBtn" type="button">Apply code</button></div>
+        <p class="muted" id="crossMsg"></p>
+        <p class="muted" style="font-size:.85rem">Teacher? <button class="btn secondary" id="teacherBtn" type="button" style="padding:2px 10px">Open the teacher key</button> <input type="text" id="teacherCode" placeholder="code" style="width:110px"></p>
         <div class="btn-row"><button class="btn secondary" id="resumeBtn" type="button">▶ Resume from code</button></div>
         <p class="muted" id="resumeMsg"></p>
       </div>
@@ -234,6 +252,7 @@
         <p class="muted" id="copyMsg"></p>
       </div>
     </div>
+    <button class="door hidden" id="closetDoor" style="width:100%;margin-top:10px"></button>
     <div class="card hidden" id="allClearCard">
       <h2>🎉 Every door is open!</h2>
       <p>The Final Door is waiting. You'll type the five room codes there — they're on the doors above, and on your scratch paper.</p>
@@ -286,6 +305,16 @@
       <div class="btn-row"><button class="btn secondary" id="bookBack" type="button">‹ Back to the map</button></div>
     </div>
   </section>
+  <section id="screenTeacher" class="screen hidden">
+    <div class="card">
+      <h2>🔑 Teacher key — The Lost Server</h2>
+      <p><strong>Room codes:</strong> Build the PC 5364 · Fix the Sheet 3727 · Work the Feed 4185 · Catch the Fake 9428 · Train the Bot 2798. <strong>Master passphrase:</strong> 5364-3727-4185-9428-2798.</p>
+      <p><strong>What each room teaches:</strong> PC — the job of each main part (CPU, RAM, GPU, motherboard; monitor/keyboard/mouse are outside-the-case distractors). Sheet — SUM / AVERAGE / MAX / MIN over B2:B5, read from a real grid. Feed — judging posts (source, proof, pressure). Fake — marking the exact red-flag segments in emails, including one genuine library email that must NOT be flagged. Bot — training data and labels, including the hot-dog trap, then judging real vs fake from words alone.</p>
+      <p><strong>Anti-guessing:</strong> a wrong answer re-deals a different variant of the same job, so blind tapping makes the game longer, and three misses in a row trigger a glitch surge and a word from BIT. The start screen says so.</p>
+      <p><strong>Grading:</strong> students turn in a screenshot of the finish screen. The personal seal is computed from the student's name (phone-keypad digits), so a copied screenshot won't match. Best run counts — fewest hints, then fastest — and the finish screen names it. A <strong>daily code</strong> (start screen) deals the identical run to everyone who enters it. <strong>Remix run</strong> (finish screen) replays with harder variants first. The Janitor's Closet is a post-finish secret; the glove is a cosmetic keepsake only.</p>
+      <div class="btn-row"><button class="btn secondary" id="teacherBack" type="button">‹ Back</button></div>
+    </div>
+  </section>
   <section id="screenFinal" class="screen hidden">
     <div class="card">
       <div class="big-emoji" aria-hidden="true">🚪✨</div>
@@ -311,6 +340,8 @@
       <p class="muted" style="margin-top:16px">Your personal seal — built from your name, so it matches nobody else's:</p>
       <div class="passphrase" id="finishSeal" style="border-color:var(--accent2);color:var(--accent2)"></div>
       <p id="finishStats" style="margin-top:14px"></p>
+      <p id="finishEcho" class="muted"></p>
+      <p id="finishCross" class="muted"></p>
       <p><strong>📸 Show you're done:</strong> take a screenshot of this whole screen and turn it in the way your teacher asked. Your teacher can check the seal against your name — a copied screenshot won't match.</p>
       <div class="btn-row" style="justify-content:center">
         <button class="btn secondary" id="finishMapBtn">Back to the map</button>
@@ -598,7 +629,7 @@ const Snd = {
     setInterval(()=>{ ctx.clearRect(0,0,W,H); ctx.font="16px monospace"; ctx.fillStyle="#39d98a"; cols.forEach((c,i)=>{ const ch=CH[Math.floor(Math.random()*CH.length)]; ctx.fillText(ch,i*26,c.y); c.y+=c.s*8; if(c.y>H){ c.y=-20; c.s=0.4+Math.random()*0.9; } }); },90);
   }catch(e){}
 })();
-function confettiBurst(n){
+function confettiBurst(n){ if(S && S.reduceMotion) return;
   try{
     const cv=document.getElementById("confetti"); if(!cv||!cv.getContext) return;
     const ctx=cv.getContext("2d"); if(!ctx) return;
@@ -652,8 +683,8 @@ const TICKER = [
 const SAVE_KEY="lostServerGameV4";
 let S=null;
 function freshState(){ return { name:"", textSize:"std", sound:true, avatar:"bolt", avMood:"ok", avLine:"", avWrongs:[], startedAt:null, finishedAt:null,
-  rooms:{ hardware:{placed:[],askIdx:0}, spreadsheet:{fixed:[],variant:0,solved:{}}, misinfo:{deck:null,done:0}, citizenship:{deck:null,stage:'call',marks:[],variants:{},emailsDone:0,action:false}, ai:{stage:0,deck:null,jdone:0} },
-  unlocked:{}, keypadEntry:"", currentRoom:null, hintsUsed:0, hintStage:{}, bond:0, roomWrongs:{}, remix:false, runs:1, visited:{} }; }
+  rooms:{ closet:{clues:0,tries:0}, hardware:{placed:[],askIdx:0}, spreadsheet:{fixed:[],variant:0,solved:{}}, misinfo:{deck:null,done:0}, citizenship:{deck:null,stage:'call',marks:[],variants:{},emailsDone:0,action:false}, ai:{stage:0,deck:null,jdone:0} },
+  unlocked:{}, keypadEntry:"", currentRoom:null, hintsUsed:0, hintStage:{}, bond:0, roomWrongs:{}, remix:false, runs:1, visited:{}, dailyCode:"", echoes:[], glove:false, crossCharm:false, reduceMotion:false, plainFont:false, hiContrast:false }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return freshState(); const d=JSON.parse(raw); const f=freshState();
   const out=Object.assign(f,d); out.unlocked=d.unlocked||{}; out.hintStage=d.hintStage||{};
@@ -680,7 +711,7 @@ S=load();
 /* ============ HELPERS ============ */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function show(id){ ["screenStart","screenMap","screenRoom","screenFinal","screenFinish","screenShelf","screenBook"].forEach(x=>$(x).classList.toggle("hidden",x!==id)); window.scrollTo(0,0); }
+function show(id){ ["screenStart","screenMap","screenRoom","screenFinal","screenFinish","screenShelf","screenBook","screenTeacher"].forEach(x=>$(x).classList.toggle("hidden",x!==id)); window.scrollTo(0,0); }
 function beatsDone(rid){
   const r=S.rooms[rid];
   if(rid==="hardware") return r.placed.length;
@@ -709,6 +740,9 @@ function wireHints(root, hints){
 /* ============ START / SETTINGS ============ */
 function applySettings(){
   document.documentElement.classList.toggle("large-text", S.textSize==="large");
+  document.body.classList.toggle("rm", !!S.reduceMotion); document.body.classList.toggle("pf", !!S.plainFont); document.body.classList.toggle("hc", !!S.hiContrast);
+  const rmB=$("rmBtn"), pfB=$("pfBtn"), hcB=$("hcBtn"); if(rmB) rmB.setAttribute("aria-pressed", !!S.reduceMotion); if(pfB) pfB.setAttribute("aria-pressed", !!S.plainFont); if(hcB) hcB.setAttribute("aria-pressed", !!S.hiContrast);
+  const di=$("dailyIn"); if(di && S.dailyCode) di.value=S.dailyCode;
   $("tsStd").setAttribute("aria-pressed", S.textSize==="std"); $("tsLarge").setAttribute("aria-pressed", S.textSize==="large");
   $("sndOn").setAttribute("aria-pressed", S.sound); $("sndOff").setAttribute("aria-pressed", !S.sound);
   $("soundBtn").textContent = S.sound? "🔊 Sound: on":"🔇 Sound: off";
@@ -722,6 +756,16 @@ $("sndOff").addEventListener("click",()=>setSound(false));
 $("tsStd").addEventListener("click",()=>{ S.textSize="std"; applySettings(); save(); Snd.click(); });
 $("tsLarge").addEventListener("click",()=>{ S.textSize="large"; applySettings(); save(); Snd.click(); });
 $("teamName").addEventListener("input",e=>{ S.name=e.target.value; save(); });
+$("dailyIn").addEventListener("input",e=>{ S.dailyCode=e.target.value.trim().toUpperCase(); save(); });
+$("rmBtn").addEventListener("click",()=>{ S.reduceMotion=!S.reduceMotion; applySettings(); save(); Snd.click(); });
+$("pfBtn").addEventListener("click",()=>{ S.plainFont=!S.plainFont; applySettings(); save(); Snd.click(); });
+$("hcBtn").addEventListener("click",()=>{ S.hiContrast=!S.hiContrast; applySettings(); save(); Snd.click(); });
+$("crossBtn").addEventListener("click",()=>{ const want="UP-"+(personalSeal(S.name)||""); const got=$("crossIn").value.trim().toUpperCase();
+  if(!personalSeal(S.name)){ $("crossMsg").textContent="Type your name above first — the code is built from it."; }
+  else if(got===want.toUpperCase()){ S.crossCharm=true; save(); $("crossMsg").textContent="✅ Your sprite has a phone now — check the keepsakes by its name."; Snd.good(); }
+  else { $("crossMsg").textContent="That code doesn't match your name. Codes look like UP-NAME-0000 and come from The Upstander's finish screen."; Snd.bad(); } });
+$("teacherBtn").addEventListener("click",()=>{ if($("teacherCode").value.trim().toUpperCase()==="ARCHIVE7"){ show("screenTeacher"); Snd.good(); } else { $("teacherCode").value=""; $("teacherCode").placeholder="wrong code"; Snd.bad(); } });
+$("teacherBack").addEventListener("click",()=>{ show("screenStart"); Snd.click(); });
 $("startBtn").addEventListener("click",()=>{
   if(!S.startedAt) S.startedAt=Date.now();
   save(); Snd.ensure(); Snd.startMusic(); bitSay("start"); renderMap(); show("screenMap");
@@ -746,19 +790,21 @@ function renderMap(){
   }).join("");
   $("doors").querySelectorAll("[data-room]").forEach(b=>b.addEventListener("click",()=>{ Snd.click(); openRoom(b.dataset.room); }));
   $("allClearCard").classList.toggle("hidden", un<5);
+  const cd=$("closetDoor"); if(cd){ cd.classList.toggle("hidden", !S.finishedAt); cd.innerHTML = S.glove? "🚪 The Janitor's Closet<br><span class=\"d-sub\">Glove recovered 🧤 — the Archive is whole.</span>" : "🚪 A door that wasn't here before…<br><span class=\"d-sub\">It smells like floor cleaner and secrets.</span>"; }
   $("resetBtn").classList.toggle("hidden", !(S.startedAt||un>0));
 }
 $("toFinalBtn").addEventListener("click",()=>{ Snd.click(); renderFinal(); show("screenFinal"); });
 function renderShelf(){
   $("shelfGrid").innerHTML=ROOMS.map(r=>{ const f=SCRAPBOOK[r.id]; const got=roomCracked(r.id);
     return `<div class="filecard"><div class="fe">${got? f.e : "🔒"}</div><strong>${got? esc(f.t) : "Still lost in the Archive"}</strong><p class="muted">${got? esc(f.d) : "Crack the "+esc(r.name)+" room to recover this file."}</p></div>`; }).join("")+
-    (()=>{ const f=SCRAPBOOK.final; const got=!!S.finishedAt; return `<div class="filecard"><div class="fe">${got? f.e : "🔒"}</div><strong>${got? esc(f.t) : "Still lost in the Archive"}</strong><p class="muted">${got? esc(f.d)+" — "+esc(S.name||"Player")+" & "+esc(avatar().name)+", Guardians of the Server." : "Open the Core Chamber to recover this file."}</p></div>`; })();
+    (()=>{ const f=SCRAPBOOK.final; const got=!!S.finishedAt; return `<div class="filecard"><div class="fe">${got? f.e : "🔒"}</div><strong>${got? esc(f.t) : "Still lost in the Archive"}</strong><p class="muted">${got? esc(f.d)+" — "+esc(S.name||"Player")+" & "+esc(avatar().name)+", Guardians of the Server."+(S.glove? " 🧤 And the left glove came home too." : "") : "Open the Core Chamber to recover this file."}</p></div>`; })();
 }
 function renderBook(){
   $("bookPages").innerHTML=ROOMS.map(r=>{ const h=HANDBOOK[r.id]; const got=!!(S.visited&&S.visited[r.id]);
     return `<div class="filecard" style="margin:8px 0"><strong>${r.emoji} ${esc(r.name)} — ${esc(h.skill)}</strong><p>${got? esc(h.body) : "🔒 Visit this room to unlock its page."}</p></div>`; }).join("");
 }
 $("shelfBtn").addEventListener("click",()=>{ Snd.click(); renderShelf(); show("screenShelf"); });
+$("closetDoor").addEventListener("click",()=>{ Snd.click(); openRoom("closet"); });
 $("bookBtn").addEventListener("click",()=>{ Snd.click(); renderBook(); show("screenBook"); });
 $("shelfBack").addEventListener("click",()=>{ Snd.click(); renderMap(); show("screenMap"); });
 $("bookBack").addEventListener("click",()=>{ Snd.click(); renderMap(); show("screenMap"); });
@@ -771,8 +817,9 @@ setInterval(()=>{ const t=$("archiveTicker"); if(!t || $("screenMap").classList.
 
 /* ============ ROOM SHELL ============ */
 function openRoom(rid){
+  if(rid==="closet"){ S.currentRoom="closet"; save(); $("roomTitle").textContent="🚪 The Janitor's Closet — it was here all along"; typeStory("The Archive hums a little smugly. Some doors only exist for people who finished something."); bitSay("secret"); renderScene(); show("screenRoom"); return; }
   S.currentRoom=rid; S.keypadEntry=""; S.visited=S.visited||{}; S.visited[rid]=true;
-  if(rid==="spreadsheet" && S.remix){ const stS=S.rooms.spreadsheet; if(stS.fixed.length===0 && !stS.variant) stS.variant=2; }
+  if(rid==="spreadsheet"){ const stS=S.rooms.spreadsheet; if(stS.fixed.length===0 && !stS.variant){ if(S.dailyCode) stS.variant=hashStr(S.dailyCode+"|sheet")%3; if(S.remix) stS.variant=2; } }
   save();
   const r=ROOMS.find(x=>x.id===rid);
   $("roomTitle").textContent=`${r.emoji} ${r.name} — ${r.sub}`;
@@ -786,9 +833,28 @@ function typeStory(text){
   if(reduced || typeof IntersectionObserver==="undefined" && false){ el.textContent=text; return; }
   el.textContent=""; let i=0; typeTimer=setInterval(()=>{ el.textContent=text.slice(0,++i); if(i>=text.length) clearInterval(typeTimer); },12);
 }
+let closetMsg="";
+function sceneCloset(){
+  const st=S.rooms.closet; const area=$("sceneArea");
+  const CLUES=["BIT reads a faded label: 'A is the mop closet. The glove is NOT with the mop.'", "'Paint lives behind door C — and the glove's door is NOT next to the paint door.'", "BIT: 'The glove is also not behind A. I said that first. I enjoy saying it.'"];
+  if(S.glove){ area.innerHTML=`<div class="card" style="text-align:center"><div style="font-size:2.6rem">🧤</div><h3>The left glove, recovered</h3><p>One (1) left glove, lost since last year's inventory, finally back. Your sprite wears it like a trophy — because it is one.</p><p class="muted">Head back to the map when you're ready.</p></div>`; return; }
+  area.innerHTML=`<div class="card"><h3>🚪 The Janitor's Closet</h3>
+    <p>Three doors inside the closet: <strong>A</strong>, <strong>B</strong>, <strong>C</strong>. Behind one of them: the Archive's most famous lost property — the left glove from the 1999 lost-and-found inventory. BIT will read you the labels. Deduce, don't guess: a wrong door costs you a sneeze.</p>
+    <div class="btn-row"><button class="btn secondary" id="clueBtn" type="button">📖 Read a label (${st.clues} of 3 read)</button></div>
+    ${CLUES.slice(0, st.clues).map(c=>`<p class="muted">• ${esc(c)}</p>`).join("")}
+    <div class="choices">${["A","B","C"].map(d=>`<button class="choice" data-cdoor="${d}">🚪 Door ${d}</button>`).join("")}</div>
+    <p class="feedback" role="status">${esc(closetMsg)}</p>
+    <p class="muted">Sneezes so far: ${st.tries}</p></div>`;
+  $("clueBtn").addEventListener("click",()=>{ if(st.clues<3){ st.clues++; save(); } Snd.click(); renderScene(); });
+  area.querySelectorAll("[data-cdoor]").forEach(b=>b.addEventListener("click",()=>{
+    if(b.dataset.cdoor==="B"){ S.glove=true; save(); Snd.good(); confettiBurst(60); avatarSay("excited", "🧤 THE GLOVE! We found the glove, "+(S.name||"friend")+"!"); renderAvatar(); renderScene(); }
+    else { st.tries++; save(); Snd.bad(); avatarWrong(); closetMsg="Dust. Darkness. A sneeze echoes through the Archive. Not this door — use the labels."; renderScene(); }
+  }));
+}
 function renderScene(){
   avatarIdle(); renderAvatar();
   const rid=S.currentRoom; if(!rid) return;
+  if(rid==="closet"){ $("roomSlots").innerHTML=""; $("roomLockNote").textContent="— a secret, kept"; $("keypadCard").classList.add("hidden"); $("roomClearCard").classList.add("hidden"); sceneCloset(); return; }
   $("roomSlots").innerHTML=slotsHTML(rid);
   $("roomLockNote").textContent = S.unlocked[rid]? "— door open ✓" : roomCracked(rid)? "— code cracked! Use the keypad below." : `— ${beatsDone(rid)} of 4 jobs done`;
   ({hardware:scenePC, spreadsheet:sceneSheet, misinfo:sceneFeed, citizenship:sceneInbox, ai:sceneBot}[rid])();
@@ -832,6 +898,10 @@ $("wbClose").addEventListener("click",()=>$("wordBank").classList.remove("show")
 
 /* ============ SCENES ============ */
 let FB={}; let feedStage=0;
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function mulberry(seed){ let a=seed>>>0; return function(){ a|=0; a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
+function withSeed(key, fn){ if(!key) return fn(); const prev=Math.random; Math.random=mulberry(hashStr(key)); try{ return fn(); } finally{ Math.random=prev; } }
+function echo(room, text){ S.echoes=S.echoes||[]; if(!S.echoes.some(e=>e.room===room)){ S.echoes.push({room:room, text:text}); save(); } }
 function shuffled(n){ const a=Array.from({length:n},(_,i)=>i); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function draw(n,k){ return shuffled(n).slice(0,k); }
 function rotate(a){ if(a.length>1) a.push(a.shift()); }
@@ -859,7 +929,7 @@ function scenePC(){
         save(); renderScene();
       } else {
         Snd.bad(); bitSay("wrong"); avatarWrong(); st.askIdx++;
-        FB.pc=`That's the ${p.name} — ${p.job}. Read the new work order: same job, different words.`; FB.pcCls="try"; save(); renderScene();
+        FB.pc=`That's the ${p.name} — ${p.job}. Read the new work order: same job, different words.`; FB.pcCls="try"; echo("hardware", "You tried to install the "+p.name+" as the "+byId(wantId).name+". BIT has framed the work order."); save(); renderScene();
       }
     }));
     wireHints(area);
@@ -911,7 +981,7 @@ function sceneSheet(){
     area.querySelectorAll("[data-opt]").forEach(b=>b.addEventListener("click",()=>{
       const o=ordered[+b.dataset.opt];
       if(o.ok){ st.solved[beat.want]={ formula:correct, value:sheetVal(beat.func, rows), rows:rows }; st.fixed.push(beat.want); st.variant=0; Snd.good(); bitSay(st.fixed.length===4?"cracked":"correct"); avatarRight(); FB.sh=`✅ ${correct} → ${sheetVal(beat.func, rows)}. The cell calculates the truth.`; FB.shCls="good"; save(); renderScene(); }
-      else { Snd.bad(); bitSay("wrong"); avatarWrong(); st.variant++; FB.sh="❌ "+o.why+" The sheet deals you a fresh set of scores — same job, new numbers."; FB.shCls="try"; save(); renderScene(); }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); echo("spreadsheet", "The sheet still remembers "+o.t+" — it held a grudge for a week."); st.variant++; FB.sh="❌ "+o.why+" The sheet deals you a fresh set of scores — same job, new numbers."; FB.shCls="try"; save(); renderScene(); }
     }));
     wireHints(area);
   } else {
@@ -922,7 +992,7 @@ function sceneSheet(){
 /* --- Room 3: Work the Feed (deck of 8, clear 4; a miss sends the post to the back) --- */
 function sceneFeed(){
   const st=S.rooms.misinfo, area=$("sceneArea");
-  if(!st.deck) { st.deck=shuffled(FEED.length); if(S.remix) st.deck.reverse(); save(); }
+  if(!st.deck) { st.deck=withSeed(S.dailyCode? S.dailyCode+"|feed" : null, ()=>shuffled(FEED.length)); if(S.remix) st.deck.reverse(); save(); }
   if(st.done>=4 || !st.deck.length){ area.innerHTML=`<div class="card"><p class="feedback good">✅ Feed worked — four posts handled the SIFT way. The maze lock printed its code above.</p></div>`; return; }
   const post=FEED[st.deck[0]];
   const stage=feedStage;
@@ -943,7 +1013,7 @@ function sceneFeed(){
       else { Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); feedStage=0; FB.fd="❌ That move has its place — but it doesn't test THIS post's biggest clue. The post goes to the back of the deck; here's a different one."; FB.fdCls="try"; }
     } else {
       if(pick===post.verdict){ st.deck.shift(); st.done++; feedStage=0; Snd.good(); avatarRight(); bitSay(st.done===4?"cracked":"correct"); FB.fd="✅ "+post.verdictWhy; FB.fdCls="good"; if(st.done===4) confettiBurst(40); }
-      else { Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); feedStage=0; FB.fd="❌ Not the call the evidence supports: "+post.moveWhy+" The post goes to the back of the deck."; FB.fdCls="try"; }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); echo("misinfo", "You called an honest post fake. It has been telling the other posts about it."); rotate(st.deck); feedStage=0; FB.fd="❌ Not the call the evidence supports: "+post.moveWhy+" The post goes to the back of the deck."; FB.fdCls="try"; }
     }
     save(); renderScene();
   }));
@@ -952,7 +1022,7 @@ function sceneFeed(){
 /* --- Room 4: Catch the Fake (call it, then mark the flags; a wrong call rotates the inbox) --- */
 function sceneInbox(){
   const st=S.rooms.citizenship, area=$("sceneArea");
-  if(!st.deck){ st.deck=shuffled(EMAILS.length); if(S.remix) st.deck.reverse(); st.marks=[]; st.variants={}; save(); }
+  if(!st.deck){ st.deck=withSeed(S.dailyCode? S.dailyCode+"|mail" : null, ()=>shuffled(EMAILS.length)); if(S.remix) st.deck.reverse(); st.marks=[]; st.variants={}; save(); }
   if(st.emailsDone>=3 && !st.action){
     area.innerHTML=`<div class="card"><h3>⚖️ Final call</h3><div class="prompt-box"><strong>${esc(EMAIL_ACTION.q)}</strong></div>
     <div class="choices">${EMAIL_ACTION.options.map((o,i)=>`<button class="choice" data-act="${i}">${esc(o.t)}</button>`).join("")}</div>
@@ -1012,7 +1082,7 @@ function sceneInbox(){
       const want=new Set(flagIds), got=new Set(st.marks);
       const exact=want.size===got.size && [...want].every(x=>got.has(x));
       if(exact){ st.deck.shift(); st.emailsDone++; st.stage="call"; st.marks=[]; Snd.good(); avatarRight(); bitSay(st.emailsDone===3?"correct":"correct"); FB.in=`✅ Every flag caught: ${em.segments.filter(s=>s.flag).map(s=>s.why.split(" — ")[0].replace("RED FLAG","").trim()).join(" · ")}. Email deleted.`; FB.inCls="good"; if(st.emailsDone===3) FB.in+=" Inbox sorted — one last decision."; }
-      else { Snd.bad(); bitSay("wrong"); avatarWrong(); st.variants[em.id]=variant+1; st.marks=[]; FB.in="❌ Not exactly the flag set — some marks are on innocent parts, or a flag is still hiding. The email re-words itself; read the new version carefully."; FB.inCls="try"; }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); echo("citizenship", "You flagged innocent parts of an email. Somewhere, a librarian felt a disturbance."); st.variants[em.id]=variant+1; st.marks=[]; FB.in="❌ Not exactly the flag set — some marks are on innocent parts, or a flag is still hiding. The email re-words itself; read the new version carefully."; FB.inCls="try"; }
       save(); renderScene();
     });
     wireHints(area);
@@ -1031,7 +1101,7 @@ function sceneBot(){
     <p class="muted">Bot confidence</p><div class="meter-wrap"><div class="meter-fill" style="width:${meterPct}%"></div></div>`;
   if(st.stage<3){
     const round=SORT_ROUNDS[st.stage];
-    if(!st.deck){ st.deck=draw(round.pool.length, round.draw); if(S.remix) st.deck.reverse(); save(); }
+    if(!st.deck){ st.deck=withSeed(S.dailyCode? S.dailyCode+"|sort"+st.stage : null, ()=>draw(round.pool.length, round.draw)); if(S.remix) st.deck.reverse(); save(); }
     if(!st.deck.length){ area.innerHTML=head+`<p class="feedback good">✅ Training stage complete.</p></div>`; return; }
     const card=round.pool[st.deck[0]];
     head+=`<div class="prompt-box"><strong>${esc(round.title)}</strong><br>Sort each example into the right bin. A wrong bin sends the card to the back of the deck — it will come back.</div>
@@ -1045,12 +1115,12 @@ function sceneBot(){
         Snd.good(); avatarRight(); FB.bt="✅ Taught! "+(card.fb||"The bot files that away."); FB.btCls="good";
         st.deck.shift();
         if(!st.deck.length){ st.stage++; st.deck=null; bitSay(st.stage===2?"correct":"correct"); FB.bt+=" Round complete."; }
-      } else { Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); FB.bt="❌ Not that bin. "+(card.fb||"Read the card's words once more — it comes back around at the end of the deck."); FB.btCls="try"; }
+      } else { Snd.bad(); bitSay("wrong"); avatarWrong(); echo("ai", "You taught the bot that \""+card.t+"\" belongs in the "+b.dataset.bin+" bin. The bot believed you completely."); rotate(st.deck); FB.bt="❌ Not that bin. "+(card.fb||"Read the card's words once more — it comes back around at the end of the deck."); FB.btCls="try"; }
       save(); renderScene();
     }));
     wireHints(area);
   } else if(st.jdone<4){
-    if(!st.deck){ st.deck=draw(JUDGE_POOL.length, 4); if(S.remix) st.deck.reverse(); save(); }
+    if(!st.deck){ st.deck=withSeed(S.dailyCode? S.dailyCode+"|judge" : null, ()=>draw(JUDGE_POOL.length, 4)); if(S.remix) st.deck.reverse(); save(); }
     const card=JUDGE_POOL[st.deck[0]];
     head+=`<div class="prompt-box"><strong>Test round — real photo, or made by a computer?</strong><br>The bot makes a guess — but YOU make the call. A wrong call sends the card to the back of the deck.</div>
     <div class="sort-card"><div class="s-emoji">${card.e}</div><p>${esc(card.t)}</p><p class="muted">Test cards cleared: ${st.jdone} of 4 · Cards left: ${st.deck.length}</p></div>
@@ -1107,6 +1177,8 @@ $("finalGo").addEventListener("click",()=>{
     else if(prev){ bestNote=` · 🏅 Best run on this device: ${prev.hints} hint${prev.hints===1?"":"s"}, about ${Math.max(1,Math.round(prev.secs/60))} min — your teacher grades your best run, so a cleaner re-run beats this screen.`; }
   }catch(e){}
   $("finishStats").textContent=`Hints used: ${S.hintsUsed}${mins}${bestNote}`;
+  const fe=$("finishEcho"); if(fe) fe.textContent = (S.echoes&&S.echoes.length)? "🗄️ BIT remembers: "+pickLine(S.echoes.map(e=>e.text)) : "";
+  const fc=$("finishCross"); if(fc){ const cs=personalSeal(S.name); fc.textContent = cs? "📱 Taking this to The Upstander? Enter UP-"+cs+" there — your phone gets a sticker from the Archive." : ""; }
   show("screenFinish");
 });
 $("finishMapBtn").addEventListener("click",()=>{ Snd.click(); renderMap(); show("screenMap"); });
@@ -1124,7 +1196,7 @@ function renderAvatar(){
   $("spriteFace").className="sprite-face mood-"+(S.avMood||"ok");
   const badge={excited:" 😄", sad:" 😢", angry:" 😠", ok:""}[S.avMood]||"";
   $("spriteName").textContent=(av.name+" — YOUR SPRITE"+badge).toUpperCase();
-  const gearEl=$("spriteGear"); if(gearEl){ const g=ROOMS.filter(r=>roomCracked(r.id)).map(r=>KEEPSAKES[r.id]).join(" "); gearEl.textContent=g? "Keepsakes: "+g : ""; }
+  const gearEl=$("spriteGear"); if(gearEl){ let g=ROOMS.filter(r=>roomCracked(r.id)).map(r=>KEEPSAKES[r.id]).join(" "); if(S.glove) g+=" 🧤"; if(S.crossCharm) g+=" 📱"; gearEl.textContent=g? "Keepsakes: "+g : ""; }
   $("spriteLine").textContent=S.avLine||"Ready when you are — guide me to my cores!";
   $("corePips").innerHTML=ROOMS.map(r=>`<span class="${S.unlocked[r.id]?"pip-on":"pip-off"}">${S.unlocked[r.id]?"⚡":"○"}</span>`).join("");
 }
@@ -1132,7 +1204,7 @@ function avatarSay(mood, line){ S.avMood=mood; S.avLine=line; save(); renderAvat
 function avatarRight(){ S.avWrongs=[]; if(S.currentRoom && S.roomWrongs) S.roomWrongs[S.currentRoom]=0; avatarSay("excited", pickLine(AV_LINES.excited)); }
 function avatarWrong(){
   if(S.currentRoom){ S.roomWrongs=S.roomWrongs||{}; S.roomWrongs[S.currentRoom]=(S.roomWrongs[S.currentRoom]||0)+1;
-    if(S.roomWrongs[S.currentRoom]===3){ const sr=$("screenRoom"); if(sr){ sr.classList.add("glitching"); setTimeout(()=>sr.classList.remove("glitching"), 950); } bitSay("⚡ STATIC SURGE — three misses in a row. Slow down: the Archive re-deals when you guess. Read first, then tap."); } }
+    if(S.roomWrongs[S.currentRoom]===3 && !S.reduceMotion){ const sr=$("screenRoom"); if(sr){ sr.classList.add("glitching"); setTimeout(()=>sr.classList.remove("glitching"), 950); } bitSay("⚡ STATIC SURGE — three misses in a row. Slow down: the Archive re-deals when you guess. Read first, then tap."); } }
   const now=Date.now(); S.avWrongs=(S.avWrongs||[]).filter(t=>now-t<8000); S.avWrongs.push(now);
   if(S.avWrongs.length>=3){ avatarSay("angry", pickLine(AV_LINES.angry)); }
   else avatarSay("sad", pickLine(AV_LINES.sad));
