@@ -89,6 +89,8 @@
   table.sheet th{background:var(--panel2)}
   table.sheet td.target{background:#2a2110;border-color:var(--accent2)}
   table.sheet td.fixed{background:#123324;border-color:var(--accent);font-weight:bold;font-family:var(--mono)}
+  table.sheet th.colhead,table.sheet td.rownum{background:#0e1430;color:var(--muted);text-align:center;font-weight:bold;width:44px;font-family:var(--mono)}
+  table.sheet th.colhead{font-size:1.05rem;color:var(--accent2)}
   .post{border:2px solid var(--line);border-radius:14px;padding:16px;background:var(--panel2);margin:12px 0}
   .post .src{color:var(--muted);font-size:.9rem}
   .post .txt{font-size:1.08rem;margin-top:6px}
@@ -407,15 +409,22 @@ const EMAIL_ACTION = {
 
 /* --- Room 5: Train the Bot. Pools with decks — a wrong call sends the card to the back of the deck. --- */
 const SORT_ROUNDS = [
-  { title:"Training round 1 — teach it animals", bins:[{id:"dog",t:"🐶 DOG"},{id:"cat",t:"🐱 CAT"}], draw:4,
+  { title:"Training round 1 — teach it animals", bins:[{id:"dog",t:"🐶 DOG"},{id:"cat",t:"🐱 CAT"}], draw:5,
     pool:[ {e:"🐶",t:"A puppy at the park",bin:"dog"}, {e:"🐱",t:"A kitten in a basket",bin:"cat"}, {e:"🐕",t:"A big dog with a stick",bin:"dog"}, {e:"🐈",t:"A cat asleep on a sofa",bin:"cat"}, {e:"🐩",t:"A poodle with a fancy haircut",bin:"dog"}, {e:"🐈‍⬛",t:"A black cat crossing the yard",bin:"cat"}, {e:"🦮",t:"A guide dog at work",bin:"dog"}, {e:"🐱",t:"A cat wearing a tiny hat",bin:"cat"} ] },
-  { title:"Training round 2 — trickier. Read what the card SAYS, not just the picture", bins:[{id:"dog",t:"🐶 DOG"},{id:"notdog",t:"🚫 NOT A DOG"}], draw:4,
+  { title:"Training round 2 — trickier. Read what the card SAYS, not just the picture", bins:[{id:"dog",t:"🐶 DOG"},{id:"notdog",t:"🚫 NOT A DOG"}], draw:5,
     pool:[ {e:"🌭",t:"A hot dog — the food",bin:"notdog",fb:"A hot dog is a sausage in a bun. The WORD 'dog' is in its name, but there is no animal. Bots get fooled by words — good training data teaches the difference."},
            {e:"🐩",t:"A poodle puppy",bin:"dog"},
            {e:"🧸",t:"A teddy bear shaped like a dog",bin:"notdog",fb:"Shaped like a dog, but it's a stuffed toy. Real or pretend matters."},
            {e:"🐺",t:"A wolf in the snow",bin:"dog",fb:"A wolf is not a pet dog — but it IS in the dog family, and this dataset files wild dog-family animals under DOG. Every dataset has rules like this; read them."},
            {e:"🎈",t:"A balloon shaped like a dog",bin:"notdog",fb:"Rubber and air in a dog's shape. Not an animal."},
-           {e:"🐶",t:"A puppy asleep in a shoe",bin:"dog"} ] }
+           {e:"🐶",t:"A puppy asleep in a shoe",bin:"dog"} ] },
+  { title:"Training round 3 — no pictures. Words only. Read the description and picture it yourself", bins:[{id:"dog",t:"🐶 DOG"},{id:"cat",t:"🐱 CAT"}], draw:4,
+    pool:[ {e:"📄",t:"It barks at the mail carrier, fetches sticks, and wags its whole body when you come home",bin:"dog"},
+           {e:"📄",t:"It purrs when it's happy, kneads with its paws, and sleeps in the sunniest spot in the house",bin:"cat"},
+           {e:"📄",t:"It herds sheep all day on the farm and answers to a whistle",bin:"dog"},
+           {e:"📄",t:"It stalks toy mice, lands on its feet, and grooms itself with its tongue",bin:"cat"},
+           {e:"📄",t:"It digs holes in the garden and buries its bones for later",bin:"dog"},
+           {e:"📄",t:"It brings 'presents' of leaves to the door and ignores you when called — mostly",bin:"cat"} ] }
 ];
 const JUDGE_POOL = [
   { e:"🏫", t:"A photo of the school gym. Shadows all fall the same way, the banner text reads 'GO TEAM' spelled right, and everyone's hands look normal.", fake:false, why:"Everything is consistent — light, text, hands. Real photos hold together like this." },
@@ -423,7 +432,9 @@ const JUDGE_POOL = [
   { e:"🐶", t:"A photo of a dog mid-shake after a bath. Water drops fly everywhere, fur is a mess, one ear is flipped inside out.", fake:false, why:"Messy, random detail is hard to fake. Real life is gloriously untidy." },
   { e:"👤", t:"A portrait of a person smiling. Their earrings don't match, the skin looks like polished plastic, and the background people have blurry, unfinished faces.", fake:true, why:"Mismatched earrings, plastic skin, unfinished background faces — the generator spent its effort on the middle and guessed the rest." },
   { e:"🏀", t:"A photo of a basketball in mid-air, blurred with motion. The scoreboard behind reads 'HOME 48 — GUEST 51', spelled right.", fake:false, why:"Motion blur, flying sweat, and a scoreboard with clean, correct text — generators rarely survive a scoreboard." },
-  { e:"🌕", t:"A 'photo' of two astronauts meeting on the Moon. One shadow falls left, the other falls right — and the stars on their flag are smeared blobs.", fake:true, why:"Two shadows, two directions — but there's only one Sun up there. Plus the smeared flag. The light gives it away." }
+  { e:"🌕", t:"A 'photo' of two astronauts meeting on the Moon. One shadow falls left, the other falls right — and the stars on their flag are smeared blobs.", fake:true, why:"Two shadows, two directions — but there's only one Sun up there. Plus the smeared flag. The light gives it away." },
+  { e:"🐕", t:"A photo of a dog with one blue eye and one brown eye, sitting in patchy sunlight with messy, uneven fur.", fake:false, why:"Two different eye colours looks wrong — but it's real (it's called heterochromia, and dogs get it). Odd is not the same as fake." },
+  { e:"👀", t:"A close-up portrait. Look at the eyes: the window reflected in the left eye is round, and in the right eye it's square.", fake:true, why:"Reflections have to agree — the same room can't be round in one eye and square in the other. A subtle tell, and a real one." }
 ];
 
 const FIELD_GUIDE = [
@@ -537,7 +548,7 @@ function beatsDone(rid){
   if(rid==="spreadsheet") return r.fixed.length;
   if(rid==="misinfo") return r.done;
   if(rid==="citizenship") return r.emailsDone + (r.action?1:0);
-  if(rid==="ai") return (r.stage>=1?1:0)+(r.stage>=2?1:0)+(r.jdone>=2?1:0)+(r.jdone>=4?1:0);
+  if(rid==="ai") return (r.stage>=1?1:0)+(r.stage>=2?1:0)+(r.stage>=3?1:0)+(r.jdone>=4?1:0);
   return 0;
 }
 function roomCracked(rid){ return beatsDone(rid)>=4; }
@@ -712,12 +723,14 @@ function sceneSheet(){
   const st=S.rooms.spreadsheet, area=$("sceneArea");
   const beat=SHEET_FUNCS[st.fixed.length];
   const rows = beat? beat.datasets[st.variant % beat.datasets.length] : SHEET_FUNCS[3].datasets[0];
-  const trow=f=>{ const sv=st.solved[f.want];
-    return `<tr><td><strong>${f.label}</strong> <span class="muted">(${f.cell})</span></td><td class="${sv?"fixed":"target"}">${sv? `${sv.formula} → ${sv.value}` : "❓ broken"}</td></tr>`; };
+  const trowN=(f,n)=>{ const sv=st.solved[f.want];
+    return `<tr><td class="rownum">${n}</td><td><strong>${f.label}</strong></td><td class="${sv?"fixed":"target"}">${sv? `${sv.formula} → ${sv.value}` : "❓ broken"}</td></tr>`; };
   let html=`<div class="card"><h3>📊 Class scores — the sheet</h3>
-    <table class="sheet"><tr><th>Student</th><th>Quiz score (B)</th></tr>
-    ${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td></tr>`).join("")}
-    ${SHEET_FUNCS.map(trow).join("")}</table>`;
+    <table class="sheet"><tr><th class="colhead"></th><th class="colhead">A</th><th class="colhead">B</th></tr>
+    <tr><td class="rownum">1</td><td><strong>Student</strong></td><td><strong>Quiz score</strong></td></tr>
+    ${rows.map((r,i)=>`<tr><td class="rownum">${i+2}</td><td>${esc(r[0])}</td><td>${r[1]}</td></tr>`).join("")}
+    ${SHEET_FUNCS.map((f,i)=>trowN(f,i+6)).join("")}</table>
+    <p class="muted">Read the grid like a real spreadsheet: letters across the top are the columns, numbers down the side are the rows. Ana's score lives in cell <strong>B2</strong> — column B, row 2.</p>`;
   if(beat){
     const correct=`=${beat.func}(B2:B5)`;
     const opts=[
@@ -849,11 +862,11 @@ function sceneInbox(){
 /* --- Room 5: Train the Bot (decks; a miss sends the card to the back) --- */
 function sceneBot(){
   const st=S.rooms.ai, area=$("sceneArea");
-  const beats=(st.stage>=1?1:0)+(st.stage>=2?1:0)+(st.jdone>=2?1:0)+(st.jdone>=4?1:0);
-  const meterPct=Math.min(100, beats*25 + (st.deck&&st.deck.length? (st.stage<2? (4-st.deck.length)*6 : (st.jdone%2)*12) : 0));
+  const beats=(st.stage>=1?1:0)+(st.stage>=2?1:0)+(st.stage>=3?1:0)+(st.jdone>=4?1:0);
+  const meterPct=Math.min(100, beats*25 + (st.stage>=3? st.jdone*6 : 0));
   let head=`<div class="card"><h3>🤖 The little learning bot</h3>
     <p class="muted">Bot confidence</p><div class="meter-wrap"><div class="meter-fill" style="width:${meterPct}%"></div></div>`;
-  if(st.stage<2){
+  if(st.stage<3){
     const round=SORT_ROUNDS[st.stage];
     if(!st.deck){ st.deck=draw(round.pool.length, round.draw); save(); }
     if(!st.deck.length){ area.innerHTML=head+`<p class="feedback good">✅ Training stage complete.</p></div>`; return; }
