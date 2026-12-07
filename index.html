@@ -987,7 +987,16 @@ $("finalGo").addEventListener("click",()=>{
   $("finishSeal").textContent= seal? seal : "No name entered — go back to the start and add your name, so this screen is yours.";
   let mins=""; if(S.startedAt&&S.finishedAt){ const m=Math.max(1,Math.round((S.finishedAt-S.startedAt)/60000)); mins=` · finished in about ${m} minute${m===1?"":"s"}`; }
   $("finishAvatarText").textContent=`${avF.name} did it — with you guiding, ${name} won back all five Power Cores, opened the Core Chamber and rebooted the Archive. The school's files are safe, and ${avF.name} is now 🏆 Guardian of the Server.`;
-  $("finishStats").textContent=`Hints used: ${S.hintsUsed}${mins}`;
+  let bestNote="";
+  try{
+    const secs=S.startedAt&&S.finishedAt? Math.round((S.finishedAt-S.startedAt)/1000) : 0;
+    const cur={ secs, hints:S.hintsUsed };
+    const prev=JSON.parse(localStorage.getItem("lostServerBestRun")||"null");
+    const better=!prev || cur.hints<prev.hints || (cur.hints===prev.hints && cur.secs<prev.secs);
+    if(better){ localStorage.setItem("lostServerBestRun", JSON.stringify(cur)); bestNote=" · 🏅 That's your best run on this device — screenshot this one."; }
+    else if(prev){ bestNote=` · 🏅 Best run on this device: ${prev.hints} hint${prev.hints===1?"":"s"}, about ${Math.max(1,Math.round(prev.secs/60))} min — your teacher grades your best run, so a cleaner re-run beats this screen.`; }
+  }catch(e){}
+  $("finishStats").textContent=`Hints used: ${S.hintsUsed}${mins}${bestNote}`;
   show("screenFinish");
 });
 $("finishMapBtn").addEventListener("click",()=>{ Snd.click(); renderMap(); show("screenMap"); });

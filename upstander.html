@@ -32,7 +32,8 @@
   .seg button[aria-pressed="true"]{background:var(--accent);color:#06281a;border-color:var(--accent);font-weight:bold}
   /* PHONE */
   .phone{background:var(--phone);border:3px solid #39498a;border-radius:34px;padding:0;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.55);margin:14px 0}
-  .statusbar{display:flex;justify-content:space-between;align-items:center;background:#080d22;padding:10px 18px;font-size:.85rem;color:var(--muted)}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;background:#080d22;padding:14px 18px 4px;font-size:.85rem;color:var(--muted);min-height:38px}
+  .meterbar{display:flex;justify-content:center;gap:26px;background:#080d22;padding:2px 0 10px;font-size:.92rem;color:var(--muted)}
   .statusbar .meters{display:flex;gap:14px;font-size:.9rem}
   .meter b{color:var(--ink)}
   .apphead{background:#101736;padding:12px 16px;border-bottom:2px solid var(--line);display:flex;align-items:center;gap:10px}
@@ -88,7 +89,7 @@
   .os-ios .appicon{border-radius:26px;background:linear-gradient(145deg,#33477f,#1a2450)}
   .os-android .appicon{border-radius:20px;background:linear-gradient(145deg,#1d3b34,#12241f)}
   .island{display:none}
-  .os-ios .island{display:block;position:absolute;left:50%;transform:translateX(-50%);top:7px;width:96px;height:22px;background:#000;border-radius:12px}
+  .os-ios .island{display:block;position:absolute;left:50%;transform:translateX(-50%);top:10px;width:96px;height:22px;background:#000;border-radius:12px}
   .os-android .statusbar::before{content:"";width:13px;height:13px;background:#000;border-radius:50%;flex:none}
   .statusbar{position:relative}
   .homebar{display:none}
@@ -130,6 +131,8 @@
   .board h4{margin:.2em 0 .4em}
   .brow{display:flex;justify-content:space-between;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:8px 12px;margin:5px 0}
   .brow.me{border-color:var(--accent2);font-weight:bold}
+  .mailchip{display:block;width:calc(100% - 28px);margin:6px 14px;text-align:left;background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:1rem;cursor:pointer;min-height:52px}
+  .mailchip.on{border-color:var(--accent2);background:#1d2b1a}
   .hidden{display:none !important}
   .passphrase{font-family:"Courier New",monospace;font-size:1.3rem;letter-spacing:2px;background:#0e1430;border:2px dashed var(--accent2);border-radius:12px;padding:15px;text-align:center;color:var(--accent2);word-break:break-all}
   .pledge{background:var(--panel2);border-radius:12px;padding:8px 16px;margin:12px 0}
@@ -185,11 +188,11 @@
       <div class="statusbar">
         <span id="sbDay">Mon</span>
         <span class="island" aria-hidden="true"></span>
-        <span class="meters">
-          <span class="meter" title="How Casey is doing">❤️ Casey <b id="sbHeart">5</b></span>
-          <span class="meter" title="How much people trust your word">🤝 Trust <b id="sbTrust">5</b></span>
-        </span>
         <span id="sbClock">8:02 AM</span>
+      </div>
+      <div class="meterbar">
+        <span class="meter" title="How Casey is doing">❤️ Casey <b id="sbHeart">5</b></span>
+        <span class="meter" title="How much people trust your word">🤝 Trust <b id="sbTrust">5</b></span>
       </div>
       <div id="phoneBody"></div>
       <button class="advance" id="advanceBtn">▼ Tap to continue</button>
@@ -207,6 +210,8 @@
       <p id="finishTeam" style="font-size:1.1rem"></p>
       <p id="finishEnding"></p>
       <div class="recap" id="finishRecap"></div>
+      <p id="finishStars" style="font-size:1.2rem;margin:14px 0 4px"></p>
+      <div id="finishBest"></div>
       <h2 style="text-align:left">The Upstander Code</h2>
       <div class="pledge" style="text-align:left">
         <p>🚫 <b>Don't reply</b> to the cruelty.</p>
@@ -314,8 +319,20 @@ const STORY = [
     { sys:"A private message, posted publicly, for laughs." },
     { term:"Doxing", pre:"The Field Guide has a word for posting someone's private information publicly to harm them —" },
     { a:"screenshot", label:"📸 Save a screenshot of this post first", set:{evidence:true}, toast:"📸 Saved. Posts get deleted — evidence doesn't." },
-    { term:"Report", pre:"Now use the platform. The Field Guide has a word for what you're about to do —" },
-    { a:"report" },
+    { sys:"The post is still up — and it stays up until somebody with power over it moves. There's more than one right way to be that somebody. Pick your route:" },
+    { c:[
+      { t:"🚩 Report the post inside PicFeed", fx:{h:1,t:1}, set:{routeReport:true}, reply:[ { sys:"You open the ⋯ menu on the post. This is the platform's own process — a short form, in order." } ] },
+      { t:"✉️ Email an adult from School Mail", fx:{h:1,t:1}, set:{routeEmail:true}, reply:[ { sys:"You switch to School Mail. A real email, to a real adult, with the evidence attached — that moves fast too." } ] },
+      { t:"💬 DM Casey first: “I see it. I'm on it.”", fx:{h:2,t:0}, set:{routeDm:true}, reply:[ { m:"Casey", t:"…thank you. it's everywhere tho. someone's gotta actually make it stop" }, { sys:"Casey feels less alone — that matters, and she'll remember it. But support doesn't take a post down. Before the morning gets away from you, pick the route that stops it:" } ] }
+    ]},
+    { c:[
+      { t:"🚩 Report the post inside PicFeed", fx:{h:0,t:1}, set:{routeReport:true}, reply:[ { sys:"You open the ⋯ menu on the post. This is the platform's own process — a short form, in order." } ] },
+      { t:"✉️ Email an adult from School Mail", fx:{h:0,t:1}, set:{routeEmail:true}, reply:[ { sys:"You switch to School Mail. A real email, to a real adult, with the evidence attached — that moves fast too." } ] }
+    ], cond:"routeDm" },
+    { term:"Report", pre:"The Field Guide has a word for what you're about to do —", cond:"routeReport" },
+    { a:"report", cond:"routeReport" },
+    { term:"Report", pre:"A platform form is one way to formally tell someone in authority. An email to an adult is the same move in a different uniform — the Field Guide's word covers the idea:", cond:"routeEmail" },
+    { a:"mailroute", cond:"routeEmail" },
     { c:[
       { t:"Comment on the post: “this is a private screenshot. take it down.”", fx:{h:1,t:1}, reply:[
         { m:"@sam.h (comment)", t:"…yeah this one went too far" },
@@ -403,6 +420,7 @@ const STORY = [
     { m:"Ms. Alvarez", t:"A note to everyone in Casey's classes: Casey is safe and has support around them. What happened this week is being handled by adults now — that part is not your job anymore." },
     { cond:"acted911", m:"Ms. Alvarez", t:"And to the student who called last night: that call took courage. It's why we're here today talking about support instead of something worse." },
     { cond:"toldAdult", m:"Ms. Alvarez", t:"And to the student who got an adult moving last night: that's why we're here today talking about support instead of something worse." },
+    { cond:"emailedAdult", m:"Ms. Alvarez", t:"And {name} — your email on Tuesday is part of why we moved as fast as we did. That inbox is exactly for this." },
     { cond:"promised", m:"Ms. Alvarez", t:"One more thing: if a friend ever asks you to promise secrecy about something dangerous — that is a promise you are allowed, and required, to break. Telling is not betrayal. Telling is the help." },
     { sys:"You read it twice." }
   ]},
@@ -592,8 +610,8 @@ function advance(){
   if(S.dayDone){ nextDay(); return; }
   const node=curNode();
   if(!node){ endScene(); return; }
-  if(node.c || node.a) return;
   if(node.cond && !evalCond(node.cond)){ S.node++; save(); advance(); return; }
+  if(node.c || node.a){ render(); return; }
   pushNodeAsItem(node);
   S.node++; save(); Snd.ding(); render();
 }
@@ -643,7 +661,39 @@ function renderAction(el, node){
     });
   }
   else if(node.a==="report"){ renderReport(el); }
+  else if(node.a==="mailroute"){ renderMailRoute(el); }
   else if(node.a==="moderate"){ renderModerate(el); }
+}
+
+function renderMailRoute(el){
+  if(!S.mail){ S.mail={ to:null, attach:false, describe:false, fb:"" }; save(); }
+  const M=S.mail;
+  const people=[["alvarez","Ms. Alvarez — school counselor"],["donofrio","Mr. Donofrio — your teacher"],["reyes","Principal Reyes"],["riley","Riley — the one who posted it"]];
+  let html=`<div style="padding:4px 0 2px"><p style="margin:10px 14px 2px"><strong>✉️ School Mail — new message</strong></p>
+  <p class="muted" style="margin:2px 14px">Subject: the PicFeed post about Casey</p>
+  <p style="margin:10px 14px 2px"><strong>To:</strong> pick an adult — someone whose job is helping.</p>`;
+  html+=people.map(p=>`<button class="mailchip${M.to===p[0]?" on":""}" data-mailto="${p[0]}">${esc(p[1])}</button>`).join("");
+  html+=`<p style="margin:10px 14px 2px"><strong>Include:</strong> tap what goes in the email.</p>
+  <button class="mailchip${M.attach?" on":""}" data-inc="attach">📸 Attach your screenshot of the post</button>
+  <button class="mailchip${M.describe?" on":""}" data-inc="describe">📝 Describe what happened, in your own words</button>`;
+  if(M.fb) html+=`<div class="toast" style="margin:8px 14px">${esc(M.fb)}</div>`;
+  html+=`<div class="actionbar"><button class="btn" id="mailSend" style="width:100%">✉️ Send it</button></div></div>`;
+  el.innerHTML=html;
+  el.querySelectorAll("[data-mailto]").forEach(b=>b.addEventListener("click",()=>{
+    const k=b.dataset.mailto;
+    if(k==="riley"){ M.fb="Riley posted the screenshot — emailing her isn't telling an adult. Pick someone whose job is helping."; Snd.bad(); save(); render(); return; }
+    M.to=k; M.fb=""; Snd.click(); save(); render();
+  }));
+  el.querySelectorAll("[data-inc]").forEach(b=>b.addEventListener("click",()=>{ const k=b.dataset.inc; M[k]=!M[k]; M.fb=""; Snd.click(); save(); render(); }));
+  $("mailSend").addEventListener("click",()=>{
+    if(!M.to){ M.fb="Pick who it goes to first — an adult."; Snd.bad(); save(); render(); return; }
+    if(!M.attach && !M.describe){ M.fb="An adult can't act on an empty email. Attach the screenshot or describe what happened — both is best."; Snd.bad(); save(); render(); return; }
+    S.flags.emailedAdult=true; if(M.attach) S.flags.emailedEvidence=true;
+    const strong=M.attach&&M.describe;
+    S.mail=null;
+    S.shown.push({k:"note", text:strong? "✅ Sent — with the screenshot attached and the story in your words. That's a report an adult can act on today." : "✅ Sent. An adult has it now, in writing, from you."});
+    S.node++; save(); Snd.good(); render(); advance();
+  });
 }
 function renderReport(el){
   if(!S.report) { S.report={ pool:shuffled(REPORT_STEPS.length), step:0 }; save(); }
@@ -996,6 +1046,7 @@ setInterval(()=>{
 window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=180; awayArmed=true; }, lockNow:()=>{ awaySec=179; }, isLocked:()=>S.locked, showNotif:(t)=>showNotif({app:"TEST", text:t}) };
 
 /* ============ FINISH ============ */
+function weekStars(){ if(S.heart>=7 && S.flags.evidence && (S.flags.reported||S.flags.emailedAdult)) return 4; if(S.heart>=4) return 3; return 2; }
 function finishGame(){
   if(!S.finishedAt) S.finishedAt=Date.now();
   save(); Snd.fanfare();
@@ -1007,9 +1058,19 @@ function finishGame(){
     S.heart>=3 ? `The week ended safely, ${first} — Casey has adults around and support in place. Some moments you stepped up; some you watched. Both kinds are in your recap below. The difference between them is the whole lesson.` :
     `Casey is safe, ${first} — the adults saw to that, like they always will. But read your recap honestly: this was a bystander's week. Next time — and there will be a next time — you'll know exactly which taps to change.`;
   $("finishRecap").innerHTML=`<strong>Your week, tap by tap:</strong>` + S.log.map(l=>`<p style="margin:6px 0">📅 <strong>${esc(l.day)}:</strong> ${fill(l.choice)}</p>`).join("") +
-    `<p style="margin-top:10px">❤️ Casey ended at <strong>${S.heart}/10</strong> · 🤝 Trust <strong>${S.trust}/10</strong>${S.flags.evidence? " · 📸 You saved the evidence" : ""}${S.flags.reported? " · 🚩 You filed the report" : ""}${S.flags.acted911? " · 📞 You made the call" : S.flags.toldAdult? " · 🗣️ You got an adult moving" : ""}</p>`;
+    `<p style="margin-top:10px">❤️ Casey ended at <strong>${S.heart}/10</strong> · 🤝 Trust <strong>${S.trust}/10</strong>${S.flags.evidence? " · 📸 You saved the evidence" : ""}${S.flags.reported? " · 🚩 You filed the report" : ""}${S.flags.emailedAdult? " · ✉️ You emailed an adult" : ""}${S.flags.acted911? " · 📞 You made the call" : S.flags.toldAdult? " · 🗣️ You got an adult moving" : ""}</p>`;
   const seal=personalSeal(S.name);
   $("finishSeal").textContent = seal? seal : "No name entered — go back to the start and add your name, so this screen is yours.";
+  const stars=weekStars();
+  const starLine={ 4:"Casey thrived, the evidence held, and an adult or the platform heard it from you. That's the whole job.", 3:"Casey got through it — with some bumps, and they're all in your recap. One stronger route at one moment changes this.", 2:"You finished the week. The recap above is the honest story of it — and now you know exactly which taps you'd change." }[stars];
+  $("finishStars").innerHTML="⭐".repeat(stars)+`<br><span style="font-size:.95rem">${esc(starLine)}</span>`;
+  const run={ stars, heart:S.heart, trust:S.trust, evidence:!!S.flags.evidence, reported:!!S.flags.reported, emailedAdult:!!S.flags.emailedAdult, at:S.finishedAt };
+  let best=null; try{ best=JSON.parse(localStorage.getItem("upstanderBestWeek")||"null"); }catch(e){}
+  const isBest=!best || run.stars>best.stars || (run.stars===best.stars && run.heart>best.heart);
+  if(isBest){ try{ localStorage.setItem("upstanderBestWeek", JSON.stringify(run)); }catch(e){} best=run; }
+  $("finishBest").innerHTML = isBest
+    ? `<p style="margin-top:10px">🏅 <strong>This is your best week on this phone</strong> — your teacher grades your best week, so screenshot THIS screen to turn in.</p>`
+    : `<p style="margin-top:10px">Your best week on this phone earned ${"⭐".repeat(best.stars)} (Casey ❤️ ${best.heart}/10). Your teacher grades your <strong>best</strong> week — play again, beat this one, and turn that screen in instead.</p>`;
   show("screenFinish");
 }
 $("finishPhoneBtn").addEventListener("click",()=>{ Snd.click(); show("screenPhone"); });
