@@ -607,7 +607,7 @@ function renderHome(){
   else adv.classList.add("hidden");
   document.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click",()=>{
     const id=b.dataset.app; Snd.click();
-    if(S.locked && FUN_APPS.includes(id)){ const n=$("homeNote"); if(n) n.textContent="🔒 Locked — Casey's week first. Tap the app with the red badge."; return; }
+    if(S.locked && FUN_APPS.includes(id)){ const n=$("homeNote"); if(n) n.textContent="🔒 Locked — Casey's week first. Tap the app with the red badge."; showNotif({ app:"🔒 PHONE CHECK", text:"Finish your project first — Casey's week is waiting. A few taps of the story and the fun apps unlock.", urgent:true, action:()=>{ if(badgeApp){ S.view="app"; save(); render(); } } }); return; }
     if(["guide","music","weather","games","calendar","calc","vidtube"].includes(id)){ S.view=id; save(); render(); return; }
     if(S.dayDone) return;
     if(id===badgeApp){ S.view="app"; save(); render(); }
@@ -929,7 +929,7 @@ function renderAppScreen(view){
     const rb=$("mailReply"); if(rb) rb.addEventListener("click",()=>{ S.mailReplies[m.id]=m.reply; save(); Snd.good(); render(); });
   } else if(view==="vidtube"){
     body.innerHTML=appHead("📺","VidTube","strong bad emails, playing right in the phone")+
-    `<div class="appscreen"><p class="muted" style="margin-top:0">The whole shelf is one show: <strong>Strong Bad Email</strong>, from homestarrunner.com's official YouTube channel — played right here, no leaving the phone. Same rules as the games: three minutes, then it's back to Casey's week.</p>
+    `<div class="appscreen"><p class="muted" style="margin-top:0">The whole shelf is one show: <strong>Strong Bad Email</strong>, from homestarrunner.com's official YouTube channel — played right here, no leaving the phone. Same rules as the games: seven minutes of free time, then it's back to Casey's week.</p>
      ${SBEMAILS.map((v,i)=>`<button class="vidrow" data-vid="${i}"><span class="vidplay">▶</span><span><strong>#${v.n} — ${esc(v.t)}</strong><br><span class="muted">${esc(v.d)} · ${v.len}</span></span></button>`).join("")}
      <p class="muted">If the school filter blocks YouTube, the player stays black — the story doesn't care, but Strong Bad would be furious. The full menu of 200+ emails lives at homestarrunner.com.</p></div>`;
     body.querySelectorAll("[data-vid]").forEach(b=>b.addEventListener("click",()=>{ vidEp=+b.dataset.vid; S.view="vidplay"; save(); Snd.click(); render(); }));
@@ -1203,10 +1203,10 @@ setInterval(()=>{
   if($("screenPhone").classList.contains("hidden") || !S.startedAt || !$("screenFinish").classList.contains("hidden")) return;
   if(S.view==="app"){ awaySec=0; awayArmed=true; }
   else { awaySec++;
-    if(awaySec===150 && !S.locked) showNotif({ app:"⏰ FREE TIME", text:"30 seconds of free time left — then the fun apps lock until you're back in Casey's week.", urgent:true });
-    if(awaySec>=180 && !S.locked){ S.locked=true; S.lockProgress=0; save();
+    if(awaySec===390 && !S.locked) showNotif({ app:"⏰ FREE TIME", text:"30 seconds of free time left — then the fun apps lock until you're back in Casey's week.", urgent:true });
+    if(awaySec>=420 && !S.locked){ S.locked=true; S.lockProgress=0; save();
       if(FUN_VIEWS.includes(S.view)){ stopGames(); S.view="home"; }
-      showNotif({ app:"🔒 PHONE CHECK", text:"Three minutes up. The fun apps are locked — get back into Casey's week (a few taps of the story) and they unlock.", urgent:true, action:goHome });
+      showNotif({ app:"🔒 PHONE CHECK", text:"Seven minutes up. The fun apps are locked — get back into Casey's week (a few taps of the story) and they unlock.", urgent:true, action:goHome });
       render();
     } }
   if(!$("notif").classList.contains("hidden")) return;
@@ -1229,7 +1229,7 @@ $("saveCodeBtn").addEventListener("click",()=>{ $("saveOut").value=exportSave();
 $("copySaveBtn").addEventListener("click",()=>{ const t=$("saveOut"); t.select(); const done=()=>{ $("copyMsg").textContent="Copied. Paste it somewhere you can reach from the other device."; }; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t.value).then(done).catch(()=>{ document.execCommand("copy"); done(); }); } else { document.execCommand("copy"); done(); } });
 $("resumeBtn").addEventListener("click",()=>{ if(importSave($("resumeIn").value)){ Snd.good(); show("screenPhone"); render(); } else { $("resumeMsg").textContent="That code didn't work — make sure you copied the whole thing, from UP1- to the end."; Snd.bad(); } });
 window.__saveCode=exportSave; window.__loadCode=importSave;
-window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=180; awayArmed=true; }, lockNow:()=>{ awaySec=179; }, isLocked:()=>S.locked, showNotif:(t)=>showNotif({app:"TEST", text:t}) };
+window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=420; awayArmed=true; }, lockNow:()=>{ awaySec=419; }, isLocked:()=>S.locked, showNotif:(t)=>showNotif({app:"TEST", text:t}) };
 
 /* ============ FINISH ============ */
 function weekStars(){ if(S.heart>=7 && S.flags.evidence && (S.flags.reported||S.flags.emailedAdult)) return 4; if(S.heart>=4) return 3; return 2; }
