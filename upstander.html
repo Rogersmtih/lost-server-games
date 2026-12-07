@@ -1320,8 +1320,8 @@ setInterval(()=>{
   if($("screenPhone").classList.contains("hidden") || !S.startedAt || !$("screenFinish").classList.contains("hidden")) return;
   if(S.view==="app"){ awaySec=0; awayArmed=true; }
   else { awaySec++;
-    if(awaySec===390 && !S.locked) showNotif({ app:"⏰ FREE TIME", text:"30 seconds of free time left — then the fun apps lock until you're back in Casey's week.", urgent:true });
-    if(awaySec>=420 && !S.locked){ S.locked=true; S.lockProgress=0; save();
+    if(awaySec===390 && !S.locked && !S.finishedAt) showNotif({ app:"⏰ FREE TIME", text:"30 seconds of free time left — then the fun apps lock until you're back in Casey's week.", urgent:true });
+    if(awaySec>=420 && !S.locked && !S.finishedAt){ S.locked=true; S.lockProgress=0; save();
       if(FUN_VIEWS.includes(S.view)){ stopGames(); S.view="home"; }
       showNotif({ app:"🔒 PHONE CHECK", text:"Seven minutes up. The fun apps are locked — get back into Casey's week (a few taps of the story) and they unlock.", urgent:true, action:goHome });
       render();
@@ -1352,6 +1352,7 @@ window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=420; awa
 function weekStars(){ if(S.heart>=7 && S.flags.evidence && (S.flags.reported||S.flags.emailedAdult)) return 4; if(S.heart>=4) return 3; return 2; }
 function finishGame(){
   if(!S.finishedAt) S.finishedAt=Date.now();
+  if(S.locked){ S.locked=false; S.lockProgress=0; }
   if(!S.caseyPinged){ S.caseyPinged=true; save(); setTimeout(()=>{ showNotif({ app:"💬 MESSAGES", text:"Casey: thanks for this week 💚", urgent:false, action:()=>{ S.view="threads"; save(); render(); } }); }, 4000); }
   save(); Snd.fanfare();
   const name=(S.name||"").trim();
