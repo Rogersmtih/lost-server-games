@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Lost Server — A Digital Literacy Escape Game</title>
+<style>
+  :root{
+    --bg:#0d1526; --panel:#16233d; --panel2:#1d2f52; --ink:#f2f6ff; --muted:#b9c8e4;
+    --gold:#ffc94d; --green:#3ddc84; --red:#ff7a7a; --blue:#57b6ff; --line:#33507e;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html{font-size:100%;}
+  html.large-text{font-size:125%;}
+  body{margin:0;font-family:Verdana,Geneva,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;}
+  .wrap{max-width:880px;margin:0 auto;padding:18px 16px 60px;}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+  .brand{font-weight:bold;font-size:1.05rem;letter-spacing:.4px;}
+  .brand .lock{color:var(--gold);}
+  .topbtns{display:flex;gap:8px;flex-wrap:wrap;}
+  button{font-family:inherit;cursor:pointer;}
+  .btn{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 16px;font-size:1rem;min-height:48px;}
+  .btn:hover,.btn:focus-visible{border-color:var(--gold);outline:none;}
+  .btn.primary{background:var(--gold);color:#231a00;border-color:var(--gold);font-weight:bold;}
+  .btn.primary:hover,.btn.primary:focus-visible{background:#ffd97a;}
+  .btn.small{min-height:44px;padding:8px 12px;font-size:.95rem;}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0;}
+  h1{font-size:1.9rem;margin:.2em 0 .3em;line-height:1.25;}
+  h2{font-size:1.35rem;margin:.2em 0 .4em;line-height:1.3;}
+  h3{font-size:1.1rem;margin:.2em 0 .3em;}
+  p{margin:.45em 0;}
+  .muted{color:var(--muted);}
+  .story{font-size:1.05rem;}
+  label{display:block;font-weight:bold;margin:14px 0 6px;}
+  input[type=text]{width:100%;padding:12px;font-size:1.05rem;border-radius:10px;border:2px solid var(--line);background:#0a1120;color:var(--ink);}
+  input[type=text]:focus{border-color:var(--gold);outline:none;}
+  .seg{display:flex;gap:8px;flex-wrap:wrap;}
+  .seg button{flex:1;min-width:130px;}
+  .seg button[aria-pressed="true"]{background:var(--gold);color:#231a00;border-color:var(--gold);font-weight:bold;}
+  /* Map */
+  .progress-line{font-weight:bold;margin:10px 0 2px;}
+  .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px;}
+  .room-door{background:var(--panel);border:3px solid var(--line);border-radius:var(--radius);padding:18px 12px;text-align:center;width:100%;color:var(--ink);font-size:1rem;min-height:150px;}
+  .room-door .emoji{font-size:2.4rem;display:block;margin-bottom:6px;}
+  .room-door .rname{font-weight:bold;display:block;line-height:1.3;}
+  .room-door .rstate{display:block;margin-top:8px;font-size:.9rem;color:var(--muted);}
+  .room-door.cleared{border-color:var(--green);}
+  .room-door.cleared .rstate{color:var(--green);font-weight:bold;}
+  .room-door:hover,.room-door:focus-visible{border-color:var(--gold);outline:none;}
+  /* Lock */
+  .lockbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin:14px 0;}
+  .lockslots{display:flex;gap:8px;}
+  .slot{width:52px;height:60px;border:3px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:bold;background:#0a1120;color:var(--gold);}
+  .slot.filled{border-style:solid;border-color:var(--green);color:var(--green);}
+  /* Puzzles */
+  .puzzle{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:18px;margin:14px 0;}
+  .puzzle.solved{border-color:var(--green);}
+  .puzzle .ptitle{font-weight:bold;font-size:1.05rem;margin-bottom:4px;}
+  .puzzle .ptext{margin:6px 0 12px;}
+  .answerrow{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap;}
+  .digit{width:84px;text-align:center;font-size:1.6rem;font-weight:bold;padding:8px;border-radius:10px;border:3px solid var(--line);background:#0a1120;color:var(--ink);}
+  .digit:focus{border-color:var(--gold);outline:none;}
+  .digit:disabled{border-color:var(--green);color:var(--green);}
+  .feedback{min-height:1.5em;margin-top:10px;font-weight:bold;}
+  .feedback.good{color:var(--green);}
+  .feedback.try{color:var(--gold);}
+  .hintbox{display:none;background:#0a1120;border:2px solid var(--blue);border-radius:10px;padding:12px 14px;margin-top:10px;}
+  .hintbox.show{display:block;}
+  .hintbox .hlabel{color:var(--blue);font-weight:bold;}
+  .pnav{display:flex;justify-content:space-between;gap:10px;margin-top:6px;}
+  /* Word bank drawer */
+  .drawer{display:none;background:var(--panel);border:3px solid var(--blue);border-radius:var(--radius);padding:18px;margin:14px 0;}
+  .drawer.show{display:block;}
+  .drawer h2{color:var(--blue);}
+  .wb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;}
+  .wb-item{background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
+  .wb-item b{color:var(--gold);}
+  /* Finish */
+  .passphrase{font-size:1.7rem;font-weight:bold;letter-spacing:2px;background:#0a1120;border:3px solid var(--green);border-radius:12px;padding:16px;text-align:center;color:var(--green);word-break:break-all;}
+  .roomcodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0;}
+  .roomcode{background:#0a1120;border:2px solid var(--line);border-radius:10px;padding:10px;text-align:center;}
+  .roomcode b{display:block;font-size:1.3rem;color:var(--gold);letter-spacing:3px;}
+  .hidden{display:none !important;}
+  .celebrate{font-size:2.6rem;text-align:center;}
+  footer{margin-top:34px;color:var(--muted);font-size:.9rem;text-align:center;}
+  @media (max-width:520px){ .slot{width:44px;height:52px;font-size:1.4rem;} .digit{width:72px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand"><span class="lock">🔐</span> THE LOST SERVER</div>
+    <div class="topbtns">
+      <button class="btn small" id="wbToggle" type="button">📖 Word Bank</button>
+      <button class="btn small" id="homeBtn" type="button">🗺 Map</button>
+    </div>
+  </header>
+  <div id="teamLine" class="muted" aria-live="polite"></div>
+
+  <!-- WORD BANK -->
+  <section class="drawer" id="wordBank" aria-label="Word bank">
+    <h2>📖 Word Bank</h2>
+    <p class="muted">Every key word from this semester. Use it whenever you like — it stays open as long as you need.</p>
+    <div class="wb-grid" id="wbGrid"></div>
+    <p><button class="btn small" id="wbClose" type="button">Close word bank</button></p>
+  </section>
+
+  <!-- START SCREEN -->
+  <main id="screenStart">
+    <div class="card">
+      <div class="celebrate" aria-hidden="true">🔐</div>
+      <h1>The Lost Server</h1>
+      <p class="story">You've been locked inside a digital archive. Somewhere in this building is the school's lost server — and the only way out is through <b>5 rooms</b>.</p>
+      <p class="story">Each room has <b>4 puzzles</b>. Every puzzle answer is a single digit, 0–9. Solve all 4 puzzles in a room to crack its 4-digit code. Crack all 5 rooms and the codes combine into the <b>final passphrase</b> that opens the archive.</p>
+      <p class="story">There is <b>no timer</b> and <b>no penalty for wrong answers</b> — take your time, re-read puzzles, use the Word Bank, and tap a Hint whenever you want one. Your progress saves on this device as you go.</p>
+
+      <label for="teamName">Team name (or just your name)</label>
+      <input type="text" id="teamName" autocomplete="off" placeholder="Example: The Keyboard Crew">
+
+      <h3 style="margin-top:20px;">Playing with a team? Try these jobs — swap jobs each room:</h3>
+      <p>🔎 <b>Reader</b> — reads each puzzle out loud, slowly.<br>
+         ✏️ <b>Recorder</b> — writes the team's answers on scratch paper.<br>
+         🧩 <b>Solver</b> — works out each puzzle with the team.<br>
+         ✅ <b>Checker</b> — re-reads the puzzle and checks the answer before it's entered.</p>
+
+      <label>Text size</label>
+      <div class="seg" role="group" aria-label="Text size">
+        <button type="button" id="tsStd" aria-pressed="true">Standard text</button>
+        <button type="button" id="tsLarge" aria-pressed="false">Large text</button>
+      </div>
+
+      <label>How puzzles are shown</label>
+      <div class="seg" role="group" aria-label="How puzzles are shown">
+        <button type="button" id="pvAll" aria-pressed="true">All 4 puzzles together</button>
+        <button type="button" id="pvOne" aria-pressed="false">One puzzle at a time</button>
+      </div>
+
+      <p style="margin-top:22px;"><button class="btn primary" id="startBtn" type="button" style="width:100%;font-size:1.15rem;">▶ Start the game</button></p>
+      <p class="muted" id="resumeNote"></p>
+    </div>
+  </main>
+
+  <!-- MAP SCREEN -->
+  <main id="screenMap" class="hidden">
+    <h1>🗺 The Archive Map</h1>
+    <p class="progress-line" id="mapProgress" aria-live="polite"></p>
+    <p class="muted">Pick a room to enter. You can do the rooms in any order, and leave a room and come back — your solved puzzles stay solved.</p>
+    <div class="rooms" id="roomDoors"></div>
+    <div class="card hidden" id="allClearCard">
+      <h2>🏆 All 5 rooms cleared!</h2>
+      <p>Your team has every room code. Go to the final door to build the passphrase and escape.</p>
+      <p><button class="btn primary" id="toFinishBtn" type="button">🚪 Go to the final door</button></p>
+    </div>
+  </main>
+
+  <!-- ROOM SCREEN -->
+  <main id="screenRoom" class="hidden">
+    <p><button class="btn small" id="backToMap" type="button">← Back to the map</button></p>
+    <h1 id="roomTitle"></h1>
+    <p class="story" id="roomStory"></p>
+    <div class="lockbar">
+      <div><b>🔒 Room code:</b><br><span class="muted">Solve the 4 puzzles to fill the lock.</span></div>
+      <div class="lockslots" id="lockSlots" aria-label="Room code slots"></div>
+      <div id="lockState" aria-live="polite" style="font-weight:bold;"></div>
+    </div>
+    <div id="puzzleList"></div>
+    <div class="pnav hidden" id="oneNav">
+      <button class="btn" id="prevPuzzle" type="button">← Previous puzzle</button>
+      <button class="btn" id="nextPuzzle" type="button">Next puzzle →</button>
+    </div>
+    <div class="card hidden" id="roomClearCard">
+      <h2>🎉 Room cleared!</h2>
+      <p id="roomClearText"></p>
+      <p><button class="btn primary" id="roomClearMapBtn" type="button">🗺 Back to the map</button></p>
+    </div>
+  </main>
+
+  <!-- FINISH SCREEN -->
+  <main id="screenFinish" class="hidden">
+    <div class="card">
+      <div class="celebrate" aria-hidden="true">🎉🔓🎉</div>
+      <h1 style="text-align:center;">YOU ESCAPED!</h1>
+      <p class="story" style="text-align:center;" id="finishTeam"></p>
+      <p style="text-align:center;">Your team cracked all 5 rooms and found the lost server. Here are your room codes:</p>
+      <div class="roomcodes" id="finishCodes"></div>
+      <p style="text-align:center;"><b>The final passphrase:</b></p>
+      <div class="passphrase" id="finishPass"></div>
+      <p style="margin-top:18px;">📸 <b>Finish step:</b> take a screenshot of this whole screen and upload it to the Canvas assignment — that's how your teacher knows your team escaped.</p>
+      <p class="muted" id="finishStats"></p>
+      <p><button class="btn" id="playAgainBtn" type="button">↺ Start over (clears this device)</button></p>
+    </div>
+  </main>
+
+  <footer>Digital Literacy · The Lost Server · One more game lives next door: <a href="upstander.html" style="color:var(--blue);">The Upstander</a></footer>
+</div>
+<script>
+"use strict";
+/* ============ GAME DATA ============ */
+const ROOMS = [
+ { id:"hardware", emoji:"🖥", name:"Room 1: Hardware Heist", code:"5364",
+   story:"The archive's hardware vault. Wires, chips and circuit boards everywhere — and a locked door that wants a 4-digit code.",
+   puzzles:[
+    { title:"Puzzle 1 — CPU Brain Teaser", text:"Take the number of letters in the acronym for the Central Processing Unit. Take the number of letters in the word GRAPHICS. Subtract the smaller number from the larger.", answer:5,
+      hints:["You need two counts: the acronym for Central Processing Unit, and the word GRAPHICS.","The acronym is CPU — 3 letters. GRAPHICS has 8 letters. Now subtract the smaller number from the larger: 8 − 3."] },
+    { title:"Puzzle 2 — RAM Rush", text:"The fast temporary memory you use is called RAM. How many letters are in that acronym?", answer:3,
+      hints:["The acronym is right there in the puzzle: RAM.","Count the letters in R-A-M."] },
+    { title:"Puzzle 3 — GPU and Storage", text:"Count the letters in MOTHERBOARD. Subtract the number of letters in MOUSE.", answer:6,
+      hints:["Count MOTHERBOARD first. Then count MOUSE. Then subtract.","MOTHERBOARD has 11 letters. MOUSE has 5 letters. 11 − 5 = ?"] },
+    { title:"Puzzle 4 — The Final Part", text:"Find the number of letters in the word SOFTWARE. Divide that number by 2.", answer:4,
+      hints:["Start by counting the letters in SOFTWARE.","SOFTWARE has 8 letters. Divide 8 by 2."] }
+   ]},
+ { id:"spreadsheet", emoji:"📊", name:"Room 2: Spreadsheet Safe", code:"3727",
+   story:"A giant spreadsheet safe blocks the hallway. Its keypad is made of cells, rows and columns — it wants a 4-digit code.",
+   puzzles:[
+    { title:"Puzzle 1 — Formula Finder", text:"Think of the function name used specifically to add numbers together in Google Sheets. Count its letters.", answer:3,
+      hints:["The adding function starts with the letter S. You have seen it in class: =___(B2:B5).","The function is SUM. Count its letters."] },
+    { title:"Puzzle 2 — Formula Finder II", text:"Anything you type into a cell that starts with = (like =SUM(B2:B5)) is called a ______. Count the letters in that word.", answer:7,
+      hints:["The word starts with F. Anything that starts with = in a cell is called a F______.","The word is FORMULA. Count its letters."] },
+    { title:"Puzzle 3 — Function Frenzy", text:"What mathematical symbol must be typed first to start every formula in Google Sheets? How many horizontal lines make up that symbol?", answer:2,
+      hints:["Every formula starts with the = sign. Now look at the sign itself — what is it made of?","The = sign is made of two horizontal lines, one above the other."] },
+    { title:"Puzzle 4 — Cell Block", text:"Count the letters in the word SPREADSHEET. Subtract the number of letters in the word CELL.", answer:7,
+      hints:["Count SPREADSHEET first. Then count CELL. Then subtract.","SPREADSHEET has 11 letters. CELL has 4 letters. 11 − 4 = ?"] }
+   ]},
+ { id:"misinfo", emoji:"🔍", name:"Room 3: Misinformation Maze", code:"4185",
+   story:"This room is full of fake headlines shouting for your attention. Stay sharp, check the facts, and find the 4-digit code.",
+   puzzles:[
+    { title:"Puzzle 1 — The Method", text:"How many steps are in the SIFT method?", answer:4,
+      hints:["SIFT is a method with a step for each thing you do: Stop… Investigate… Find… Trace…","Count the steps: Stop (1), Investigate (2), Find better coverage (3), Trace (4)."] },
+    { title:"Puzzle 2 — Investigate", text:"Count the letters in the word INVESTIGATE. Take only the last digit of that count.", answer:1,
+      hints:["Count every letter in INVESTIGATE first. Your count will be a two-digit number — you only need its last digit.","INVESTIGATE has 11 letters. The last digit of 11 is your answer."] },
+    { title:"Puzzle 3 — Find Better C________", text:"The third step of SIFT is “Find better C________.” Find the missing word and count its letters.", answer:8,
+      hints:["The missing word starts with C. Find better ______ means finding other trusted sources reporting the same story.","The word is COVERAGE. Count its letters."] },
+    { title:"Puzzle 4 — The Final Step", text:"The final SIFT step asks you to “T____ claims, quotes, and media to the original context.” Find the missing word and count its letters.", answer:5,
+      hints:["The missing word starts with T. You ______ a claim back to where it first came from.","The word is TRACE. Count its letters."] }
+   ]},
+ { id:"citizenship", emoji:"🏛", name:"Room 4: Citizenship Challenge", code:"9428",
+   story:"The citizenship hall. Posters about being safe, kind and smart online cover the walls — and the door wants a 4-digit code.",
+   puzzles:[
+    { title:"Puzzle 1 — The Hero", text:"What do we call someone who sees cyberbullying and actively decides to help instead of just watching? Count the letters in this term.", answer:9,
+      hints:["It's the opposite of a bystander — someone who stands up for the person being hurt. The word starts with U.","The word is UPSTANDER. Count its letters."] },
+    { title:"Puzzle 2 — Safety Rules", text:"The golden rule is “THINK BEFORE YOU POST.” How many words are in that phrase?", answer:4,
+      hints:["Say the phrase slowly and count each word on your fingers: THINK … BEFORE … YOU … POST.","There are 4 words in the phrase."] },
+    { title:"Puzzle 3 — Double Lock", text:"Two-Factor Authentication is a great way to secure data. Look at its common 3-character acronym (it starts with a number). What is that number?", answer:2,
+      hints:["Two-Factor Authentication shortens to a 3-character acronym that looks like this: _FA.","The acronym is 2FA — it starts with the number 2."] },
+    { title:"Puzzle 4 — Scam Alert", text:"A scam that uses fake urgent emails to steal passwords is called P_______. Find the word and count its letters.", answer:8,
+      hints:["The word starts with P. It sounds like “fishing” — the scammer is fishing for your password.","The word is PHISHING. Count its letters."] }
+   ]},
+ { id:"ai", emoji:"🤖", name:"Room 5: AI Anomaly", code:"2798",
+   story:"The last room hums with machines that learn. Solve these final 4 puzzles to crack the last code and reach the final door.",
+   puzzles:[
+    { title:"Puzzle 1 — AI Basics", text:"AI stands for Artificial Intelligence. How many words is that?", answer:2,
+      hints:["Count the words in the full name: Artificial … Intelligence …","Artificial (1) Intelligence (2) — the full name has 2 words."] },
+    { title:"Puzzle 2 — How AI Learns", text:"The process where AI improves by studying data is called “Machine Learning.” Count the letters in MACHINE.", answer:7,
+      hints:["Only count the word MACHINE — not the whole phrase.","M-A-C-H-I-N-E — count each letter."] },
+    { title:"Puzzle 3 — Processing", text:"Count the letters in the word ALGORITHM.", answer:9,
+      hints:["Count slowly, one letter at a time: A-L-G-O-R-I-T-H-M.","A-L-G-O-R-I-T-H-M — count them up."] },
+    { title:"Puzzle 4 — Fakes", text:"A highly realistic fake image or video generated by AI is called a D_______. Find the word and count its letters.", answer:8,
+      hints:["The word starts with D. It's a fake that looks deeply, convincingly real.","The word is DEEPFAKE. Count its letters."] }
+   ]}
+];
+const WORD_BANK = [
+ ["CPU","Central Processing Unit — the computer's “brain” that follows instructions."],
+ ["RAM","The computer's fast, temporary memory — it clears when the power goes off."],
+ ["GPU","Graphics Processing Unit — the chip that draws pictures and video on screen."],
+ ["Motherboard","The main circuit board that connects all the computer's parts."],
+ ["Software","The programs and apps a computer runs."],
+ ["SUM","The Google Sheets function that adds numbers together."],
+ ["Formula","Anything typed into a cell that starts with = and does a calculation."],
+ ["Spreadsheet","A grid of rows and columns used to organise and calculate numbers."],
+ ["Cell","One box in a spreadsheet, where a row and a column meet."],
+ ["SIFT","A 4-step method for checking information online: Stop, Investigate the source, Find better coverage, Trace claims to the original context."],
+ ["Coverage","Other trusted sources reporting the same story."],
+ ["Trace","To follow a claim, quote or video back to where it first came from."],
+ ["Upstander","Someone who sees bullying or cruelty and takes a safe action to help."],
+ ["Bystander","Someone who sees something happen and stays out of it."],
+ ["Two-Factor Authentication (2FA)","A login that needs two proofs it's you — like a password plus a code sent to your phone."],
+ ["Phishing","A scam using fake emails or messages to steal passwords or information."],
+ ["Artificial Intelligence (AI)","Computer systems that learn from data and make decisions or predictions."],
+ ["Machine Learning","How AI improves by studying lots of examples (data)."],
+ ["Algorithm","A set of step-by-step instructions a computer follows to solve a problem."],
+ ["Deepfake","A highly realistic fake image, video or audio made by AI."]
+];
+const PASSPHRASE = ROOMS.map(r=>r.code).join("-");
+
+/* ============ STATE ============ */
+const SAVE_KEY = "lostServerGameV1";
+let S = { team:"", largeText:false, oneAtATime:false, solved:{}, hintsUsed:0, startedAt:null, currentRoom:null, currentPuzzle:0 };
+ROOMS.forEach(r=>{ S.solved[r.id]=[false,false,false,false]; });
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(raw){ const d=JSON.parse(raw); if(d && d.solved) S=Object.assign(S,d); } }catch(e){} }
+function roomSolvedCount(rid){ return S.solved[rid].filter(Boolean).length; }
+function roomCleared(rid){ return roomSolvedCount(rid)===4; }
+function allCleared(){ return ROOMS.every(r=>roomCleared(r.id)); }
+
+/* ============ HELPERS ============ */
+const $ = id => document.getElementById(id);
+function showScreen(name){
+  ["screenStart","screenMap","screenRoom","screenFinish"].forEach(s=>$(s).classList.add("hidden"));
+  $(name).classList.remove("hidden");
+  window.scrollTo(0,0);
+}
+function teamLine(){
+  $("teamLine").textContent = S.team ? ("🎮 Team: " + S.team) : "";
+}
+function applyTextSize(){
+  document.documentElement.classList.toggle("large-text", !!S.largeText);
+  $("tsStd").setAttribute("aria-pressed", String(!S.largeText));
+  $("tsLarge").setAttribute("aria-pressed", String(!!S.largeText));
+  $("pvAll").setAttribute("aria-pressed", String(!S.oneAtATime));
+  $("pvOne").setAttribute("aria-pressed", String(!!S.oneAtATime));
+}
+
+/* ============ WORD BANK ============ */
+function buildWordBank(){
+  $("wbGrid").innerHTML = WORD_BANK.map(([w,d])=>`<div class="wb-item"><b>${w}</b> — ${d}</div>`).join("");
+}
+$("wbToggle").addEventListener("click", ()=>{ $("wordBank").classList.toggle("show"); });
+$("wbClose").addEventListener("click", ()=>{ $("wordBank").classList.remove("show"); });
+
+/* ============ START ============ */
+$("tsStd").addEventListener("click", ()=>{ S.largeText=false; applyTextSize(); save(); });
+$("tsLarge").addEventListener("click", ()=>{ S.largeText=true; applyTextSize(); save(); });
+$("pvAll").addEventListener("click", ()=>{ S.oneAtATime=false; applyTextSize(); save(); });
+$("pvOne").addEventListener("click", ()=>{ S.oneAtATime=true; applyTextSize(); save(); });
+$("teamName").addEventListener("input", e=>{ S.team=e.target.value; teamLine(); save(); });
+$("startBtn").addEventListener("click", ()=>{
+  if(!S.startedAt) S.startedAt = Date.now();
+  save(); renderMap(); showScreen("screenMap");
+});
+$("homeBtn").addEventListener("click", ()=>{ if(S.startedAt){ renderMap(); showScreen("screenMap"); } else { showScreen("screenStart"); } });
+
+/* ============ MAP ============ */
+function renderMap(){
+  teamLine();
+  const cleared = ROOMS.filter(r=>roomCleared(r.id)).length;
+  $("mapProgress").textContent = `Rooms cleared: ${cleared} of 5`;
+  $("roomDoors").innerHTML = ROOMS.map(r=>{
+    const done = roomCleared(r.id), n = roomSolvedCount(r.id);
+    const state = done ? `✅ Cleared — code ${r.code}` : (n>0 ? `▶ In progress — ${n} of 4 puzzles solved` : "🔒 Locked — tap to enter");
+    return `<button type="button" class="room-door ${done?"cleared":""}" data-room="${r.id}">
+      <span class="emoji" aria-hidden="true">${r.emoji}</span>
+      <span class="rname">${r.name}</span>
+      <span class="rstate">${state}</span></button>`;
+  }).join("");
+  document.querySelectorAll(".room-door").forEach(b=>b.addEventListener("click", ()=>openRoom(b.dataset.room)));
+  $("allClearCard").classList.toggle("hidden", !allCleared());
+}
+$("toFinishBtn").addEventListener("click", renderFinish);
+
+/* ============ ROOM ============ */
+function openRoom(rid){
+  S.currentRoom = rid; S.currentPuzzle = 0; save();
+  const room = ROOMS.find(r=>r.id===rid);
+  $("roomTitle").textContent = room.emoji + " " + room.name;
+  $("roomStory").textContent = room.story;
+  renderRoom();
+  showScreen("screenRoom");
+}
+function renderRoom(){
+  const room = ROOMS.find(r=>r.id===S.currentRoom);
+  // lock slots
+  $("lockSlots").innerHTML = room.puzzles.map((p,i)=>{
+    const solved = S.solved[room.id][i];
+    return `<div class="slot ${solved?"filled":""}" aria-label="Code digit ${i+1}${solved?": "+p.answer:" not solved yet"}">${solved?p.answer:"?"}</div>`;
+  }).join("");
+  $("lockState").textContent = roomCleared(room.id) ? "🔓 CODE CRACKED: " + room.code : "";
+  // puzzles
+  $("puzzleList").innerHTML = room.puzzles.map((p,i)=>{
+    const solved = S.solved[room.id][i];
+    const showThis = !S.oneAtATime || i===S.currentPuzzle;
+    return `<section class="puzzle ${solved?"solved":""}" data-puzzle="${i}" ${showThis?"":"hidden"}>
+      <div class="ptitle">${p.title} <span class="muted">— digit ${i+1} of the room code</span></div>
+      <p class="ptext">${p.text}</p>
+      <div class="answerrow">
+        <input class="digit" id="digit-${i}" type="text" inputmode="numeric" pattern="[0-9]" maxlength="1"
+               aria-label="Your answer digit for puzzle ${i+1}" ${solved?"disabled":""} value="${solved?p.answer:""}">
+        <button type="button" class="btn primary" data-check="${i}" ${solved?"disabled":""}>${solved?"✅ Solved":"Check my answer"}</button>
+        <button type="button" class="btn" data-hint="${i}">💡 Hint</button>
+      </div>
+      <div class="feedback" id="fb-${i}" aria-live="polite">${solved?"<span class='good'>✅ That's right — digit "+p.answer+" is in the lock.</span>":""}</div>
+      <div class="hintbox" id="hint-${i}"></div>
+    </section>`;
+  }).join("");
+  document.querySelectorAll("[data-check]").forEach(b=>b.addEventListener("click", ()=>checkAnswer(room, +b.dataset.check)));
+  document.querySelectorAll("[data-hint]").forEach(b=>b.addEventListener("click", ()=>showHint(room, +b.dataset.hint)));
+  document.querySelectorAll(".digit").forEach(inp=>inp.addEventListener("keydown", e=>{
+    if(e.key==="Enter"){ const i=+inp.id.split("-")[1]; checkAnswer(room, i); }
+  }));
+  $("oneNav").classList.toggle("hidden", !S.oneAtATime);
+  $("prevPuzzle").disabled = S.currentPuzzle===0;
+  $("nextPuzzle").disabled = S.currentPuzzle===3;
+  const cleared = roomCleared(room.id);
+  $("roomClearCard").classList.toggle("hidden", !cleared);
+  if(cleared) $("roomClearText").textContent = `Your team cracked the ${room.name} code: ${room.code}. Write it on your scratch paper — you'll need it at the final door.`;
+}
+function checkAnswer(room, i){
+  const inp = $("digit-"+i), fb = $("fb-"+i), p = room.puzzles[i];
+  const v = (inp.value||"").trim();
+  if(v==="" || !/^[0-9]$/.test(v)){ fb.innerHTML = "<span class='try'>Type one digit (0–9) in the box first, then check.</span>"; inp.focus(); return; }
+  if(+v === p.answer){
+    S.solved[room.id][i] = true; save();
+    renderRoom();
+    const nb = $("digit-"+i); if(nb) nb.focus();
+  } else {
+    fb.innerHTML = "<span class='try'>Not quite — that's okay! Re-read the puzzle slowly, check the Word Bank, or tap Hint, then try again.</span>";
+    inp.select();
+  }
+}
+function showHint(room, i){
+  const box = $("hint-"+i), p = room.puzzles[i];
+  const stage = box.dataset.stage ? +box.dataset.stage : 0;
+  if(stage >= 2){ box.innerHTML = `<span class="hlabel">Hint 2:</span> ${p.hints[1]}`; return; }
+  const next = stage + 1;
+  box.dataset.stage = next;
+  box.classList.add("show");
+  box.innerHTML = `<span class="hlabel">Hint ${next}:</span> ${p.hints[next-1]}${next===1 ? '<br><span class="muted">Tap Hint again for a bigger hint.</span>' : ''}`;
+  if(stage===0) S.hintsUsed++;
+  save();
+}
+$("prevPuzzle").addEventListener("click", ()=>{ if(S.currentPuzzle>0){ S.currentPuzzle--; save(); renderRoom(); } });
+$("nextPuzzle").addEventListener("click", ()=>{ if(S.currentPuzzle<3){ S.currentPuzzle++; save(); renderRoom(); } });
+$("backToMap").addEventListener("click", ()=>{ renderMap(); showScreen("screenMap"); });
+$("roomClearMapBtn").addEventListener("click", ()=>{ renderMap(); showScreen("screenMap"); });
+
+/* ============ FINISH ============ */
+function renderFinish(){
+  teamLine();
+  $("finishTeam").textContent = S.team ? `Team ${S.team} — you did it!` : "You did it!";
+  $("finishCodes").innerHTML = ROOMS.map(r=>`<div class="roomcode"><span>${r.emoji} ${r.name.split(":")[1]||r.name}</span><b>${r.code}</b></div>`).join("");
+  $("finishPass").textContent = PASSPHRASE;
+  let mins = "";
+  if(S.startedAt){ const m = Math.max(1, Math.round((Date.now()-S.startedAt)/60000)); mins = ` Time in the archive: about ${m} minute${m===1?"":"s"}.`; }
+  $("finishStats").textContent = `Hints used: ${S.hintsUsed}.${mins}`;
+  showScreen("screenFinish");
+}
+$("playAgainBtn").addEventListener("click", ()=>{
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  location.reload();
+});
+
+/* ============ INIT ============ */
+load();
+buildWordBank();
+$("teamName").value = S.team || "";
+applyTextSize();
+teamLine();
+if(S.startedAt){
+  $("resumeNote").textContent = "Welcome back — a game is already in progress on this device. Press Start to pick up where you left off.";
+  if(allCleared()) renderFinish();
+}
+</script>
+</body>
+</html>
