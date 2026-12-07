@@ -124,6 +124,12 @@
   .dpad button{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;font-size:1.2rem;cursor:pointer}
   .dpad button:active{background:var(--accent);color:#fff}
   .dpad .blank{visibility:hidden}
+  .appicon .lockic{position:absolute;top:-7px;left:-7px;background:#111;color:#fff;border-radius:50%;width:24px;height:24px;line-height:24px;font-size:.8rem;border:2px solid var(--line)}
+  .appicon{position:relative}
+  .board{margin-top:14px}
+  .board h4{margin:.2em 0 .4em}
+  .brow{display:flex;justify-content:space-between;background:var(--panel2);border:2px solid var(--line);border-radius:10px;padding:8px 12px;margin:5px 0}
+  .brow.me{border-color:var(--accent2);font-weight:bold}
   .hidden{display:none !important}
   .passphrase{font-family:"Courier New",monospace;font-size:1.3rem;letter-spacing:2px;background:#0e1430;border:2px dashed var(--accent2);border-radius:12px;padding:15px;text-align:center;color:var(--accent2);word-break:break-all}
   .pledge{background:var(--panel2);border-radius:12px;padding:8px 16px;margin:12px 0}
@@ -484,7 +490,7 @@ const Snd = {
 const SAVE_KEY="upstanderGameV3";
 let S=null;
 function freshState(){ return { name:"", textSize:"std", sound:true, startedAt:null, finishedAt:null,
-  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null, cruel:0, fastPicks:0, choiceAt:0, phone:"ios", view:"home" }; }
+  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null, cruel:0, fastPicks:0, choiceAt:0, phone:"ios", view:"home", locked:false, lockProgress:0 }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return freshState(); const f=freshState(); const d=JSON.parse(raw); const out=Object.assign(f,d); out.flags=d.flags||{}; out.shown=d.shown||[]; out.log=d.log||[]; out.guide=d.guide||[]; return out; }catch(e){ return freshState(); } }
 S=load();
@@ -550,14 +556,15 @@ function renderHome(){
   $("sbClock").textContent=d.clock;
   const badgeApp = S.dayDone? null : appIdOf(curScene());
   $("phoneBody").innerHTML=`<div class="homewrap">
-    <div class="daybanner"><strong>${esc(d.day)} — ${esc(d.title)}</strong><br><span>${S.dayDone? "Day complete. When you're ready, begin the next day below." : "Something is happening on your phone. Tap the app with the red badge."}</span></div>
-    <div class="apps">${APPS.map(a=>`<button class="appicon" data-app="${a.id}"><span class="ai-emoji">${a.e}</span><span class="aname">${a.n}</span>${a.id===badgeApp? '<span class="badge">1</span>' : ""}</button>`).join("")}</div>
+    <div class="daybanner"><strong>${esc(d.day)} — ${esc(d.title)}</strong><br><span>${S.locked? "🔒 Fun apps are locked. Get back into Casey's week — a few taps of the story unlocks them." : S.dayDone? "Day complete. When you're ready, begin the next day below." : "Something is happening on your phone. Tap the app with the red badge."}</span></div>
+    <div class="apps">${APPS.map(a=>`<button class="appicon" data-app="${a.id}"><span class="ai-emoji">${a.e}</span><span class="aname">${a.n}</span>${a.id===badgeApp? '<span class="badge">1</span>' : ""}${S.locked&&FUN_APPS.includes(a.id)? '<span class="lockic">🔒</span>' : ""}</button>`).join("")}</div>
     <p class="homenote" id="homeNote"></p></div>`;
   const adv=$("advanceBtn");
   if(S.dayDone){ adv.classList.remove("hidden"); adv.disabled=false; adv.textContent = next? `▶ Begin ${next.day} — ${next.title}` : "▶ Finish the week"; }
   else adv.classList.add("hidden");
   document.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click",()=>{
     const id=b.dataset.app; Snd.click();
+    if(S.locked && FUN_APPS.includes(id)){ const n=$("homeNote"); if(n) n.textContent="🔒 Locked — Casey's week first. Tap the app with the red badge."; return; }
     if(["guide","music","weather","games","calendar","calc"].includes(id)){ S.view=id; save(); render(); return; }
     if(S.dayDone) return;
     if(id===badgeApp){ S.view="app"; save(); render(); }
@@ -581,6 +588,7 @@ function pushNodeAsItem(node){
   else if(node.post) S.shown.push({k:"post", src:node.post.src, txt:node.post.txt, meta:node.post.meta, sshot:node.post.sshot||null});
 }
 function advance(){
+  noteProgress();
   if(S.dayDone){ nextDay(); return; }
   const node=curNode();
   if(!node){ endScene(); return; }
@@ -591,6 +599,7 @@ function advance(){
 }
 function endScene(){
   S.scene++; S.node=0; S.shown=[]; S.view="home";
+  if(S.locked){ S.locked=false; S.lockProgress=0; awaySec=0; save(); }
   if(S.scene<curDay().scenes.length) storyNotif();
   if(S.scene>=curDay().scenes.length){ S.dayDone=true; }
   save(); render();
@@ -737,7 +746,7 @@ function renderAppScreen(view){
     body.innerHTML=appHead("🎮","Games","bubble pop — dangerously distracting")+
     `<div class="appscreen"><p>🫧 <strong>Bubble Pop</strong> · Score: <strong id="popScore">${popScore}</strong> · Best: <strong>${Math.max(best,popScore)}</strong></p>
      <div class="poparea" id="popArea"></div>
-     <p class="muted">Sam's high score is 41. He's played during math. Twice.</p></div>`;
+     <p class="muted">Sam's high score is 41. He's played during math. Twice.</p>${boardHTML("bubblepop")}</div>`;
     const area=$("popArea");
     const spawn=()=>{ if(S.view!=="bubblepop"||!document.body.contains(area)) { clearInterval(POP_IV); POP_IV=null; return; }
       if(area.children.length>7) return;
@@ -751,21 +760,21 @@ function renderAppScreen(view){
     `<div class="appscreen"><p style="text-align:center">Score: <strong id="snkScore">0</strong> · Best: <strong>${+(localStorage.getItem("upstanderSnakeBest")||0)}</strong></p>
      <canvas class="gamecv" id="snakeCv" width="300" height="300"></canvas>
      <div class="dpad"><span class="blank"></span><button data-dir="up">⬆</button><span class="blank"></span><button data-dir="left">⬅</button><span class="blank"></span><button data-dir="right">➡</button><span class="blank"></span><button data-dir="down">⬇</button><span class="blank"></span></div>
-     <div class="btn-row"><button class="btn secondary" id="snkRestart">↻ Restart</button></div></div>`;
+     <div class="btn-row"><button class="btn secondary" id="snkRestart">↻ Restart</button></div>${boardHTML("snake")}</div>`;
     wireDpad(d=>setSnakeDir(d)); $("snkRestart").addEventListener("click",()=>{ startSnake(); }); startSnake();
   } else if(view==="pacman"){
     body.innerHTML=appHead("🟡","Maze Muncher","a Pac-Man clone")+
     `<div class="appscreen"><p style="text-align:center">Score: <strong id="pacScore">0</strong> · Lives: <strong id="pacLives">3</strong> · Best: <strong>${+(localStorage.getItem("upstanderPacBest")||0)}</strong></p>
      <canvas class="gamecv" id="pacCv" width="300" height="260"></canvas>
      <div class="dpad"><span class="blank"></span><button data-dir="up">⬆</button><span class="blank"></span><button data-dir="left">⬅</button><span class="blank"></span><button data-dir="right">➡</button><span class="blank"></span><button data-dir="down">⬇</button><span class="blank"></span></div>
-     <div class="btn-row"><button class="btn secondary" id="pacRestart">↻ Restart</button></div></div>`;
+     <div class="btn-row"><button class="btn secondary" id="pacRestart">↻ Restart</button></div>${boardHTML("pacman")}</div>`;
     wireDpad(d=>{ if(PAC) PAC.want=DIRS[d]; }); $("pacRestart").addEventListener("click",()=>{ startPac(); }); startPac();
   } else if(view==="galaga"){
     body.innerHTML=appHead("🚀","Star Defender","a Galaga clone")+
     `<div class="appscreen"><p style="text-align:center">Score: <strong id="galScore">0</strong> · Lives: <strong id="galLives">3</strong> · Best: <strong>${+(localStorage.getItem("upstanderGalBest")||0)}</strong></p>
      <canvas class="gamecv" id="galCv" width="300" height="340"></canvas>
      <div class="btn-row"><button class="btn secondary" id="galLeft">⬅ Hold</button><button class="btn" id="galFire">🔥 FIRE</button><button class="btn secondary" id="galRight">Hold ➡</button></div>
-     <div class="btn-row"><button class="btn secondary" id="galRestart">↻ Restart</button></div></div>`;
+     <div class="btn-row"><button class="btn secondary" id="galRestart">↻ Restart</button></div>${boardHTML("galaga")}</div>`;
     const hold=(id,fn)=>{ const el=$(id); if(!el) return; el.addEventListener("pointerdown",e=>{ e.preventDefault(); fn(true); }); ["pointerup","pointerleave","pointercancel"].forEach(ev=>el.addEventListener(ev,()=>fn(false))); };
     hold("galLeft",v=>{ if(GAL) GAL.left=v; }); hold("galRight",v=>{ if(GAL) GAL.right=v; });
     $("galFire").addEventListener("click",()=>{ galFire(); });
@@ -918,6 +927,20 @@ function loadOgdenWx(){
   }).catch(()=>{ if(S.view==="weather") wxFallback(); });
 }
 
+
+const BOARDS = {
+  bubblepop: { key:"upstanderBubbleBest", rows:[["Sam",41],["Riley",33],["Jordan",27],["Casey",19]] },
+  snake: { key:"upstanderSnakeBest", rows:[["Sam",18],["Jordan",12],["Riley",9],["Casey",4]] },
+  pacman: { key:"upstanderPacBest", rows:[["Sam",1240],["Riley",980],["Jordan",860],["Casey",350]] },
+  galaga: { key:"upstanderGalBest", rows:[["Jordan",2150],["Sam",1800],["Riley",1250],["Casey",600]] }
+};
+function boardHTML(game){
+  const B=BOARDS[game]; if(!B) return "";
+  const mine=+(localStorage.getItem(B.key)||0);
+  const rows=[...B.rows.map(r=>({n:r[0],s:r[1],me:false})), {n:"You",s:mine,me:true}].sort((a,b)=>b.s-a.s);
+  return `<div class="board"><h4>🏆 Leaderboard — this phone</h4>${rows.map(r=>`<div class="brow${r.me?" me":""}"><span>${r.me? "⭐ " : ""}${esc(r.n)}</span><span>${r.s}</span></div>`).join("")}<p class="muted">Your best score lives on this phone. Beat Sam. He's insufferable about it.</p></div>`;
+}
+
 /* ============ NOTIFICATIONS ============ */
 let notifTimer=null, lastFlavorAt=Date.now(), nextFlavorIn=40, awaySec=0, awayArmed=true, lastFlavorText="";
 function showNotif(n){
@@ -928,6 +951,13 @@ function showNotif(n){
   clearTimeout(notifTimer); notifTimer=setTimeout(hideNotif, 7000);
 }
 function hideNotif(){ $("notif").classList.add("hidden"); clearTimeout(notifTimer); }
+const FUN_VIEWS=["music","weather","games","calendar","calc","bubblepop","snake","pacman","galaga","flavor"];
+const FUN_APPS=["music","weather","games","calendar","calc"];
+function noteProgress(){
+  if(!S.locked) return;
+  S.lockProgress=(S.lockProgress||0)+1;
+  if(S.lockProgress>=3){ S.locked=false; S.lockProgress=0; awaySec=0; save(); showNotif({ app:"🔓 APPS UNLOCKED", text:"Back in the week — your apps are unlocked. The free-time clock restarts next time you wander." }); }
+}
 const FLAVOR = [
   { app:"🌤️ WEATHER", text:"Cold front tonight — 28° and dropping", go:"weather" },
   { app:"🎵 MUSIC", text:"New playlist just dropped: Study Beats Vol. 3", go:"music" },
@@ -953,11 +983,17 @@ function storyNotif(){
 setInterval(()=>{
   if($("screenPhone").classList.contains("hidden") || !S.startedAt || !$("screenFinish").classList.contains("hidden")) return;
   if(S.view==="app"){ awaySec=0; awayArmed=true; }
-  else { awaySec++; if(awaySec>=180 && awayArmed){ awayArmed=false; showNotif({ app:"📘 FIELD GUIDE", text:"Hey — Casey's week is still happening. Tap the app with the red badge to get back to it.", urgent:true, action:goHome }); } }
+  else { awaySec++;
+    if(awaySec===150 && !S.locked) showNotif({ app:"⏰ FREE TIME", text:"30 seconds of free time left — then the fun apps lock until you're back in Casey's week.", urgent:true });
+    if(awaySec>=180 && !S.locked){ S.locked=true; S.lockProgress=0; save();
+      if(FUN_VIEWS.includes(S.view)){ stopGames(); S.view="home"; }
+      showNotif({ app:"🔒 PHONE CHECK", text:"Three minutes up. The fun apps are locked — get back into Casey's week (a few taps of the story) and they unlock.", urgent:true, action:goHome });
+      render();
+    } }
   if(!$("notif").classList.contains("hidden")) return;
   if((Date.now()-lastFlavorAt)/1000 > nextFlavorIn && S.view!=="app") fireFlavor();
 }, 1000);
-window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=180; awayArmed=true; }, showNotif:(t)=>showNotif({app:"TEST", text:t}) };
+window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=180; awayArmed=true; }, lockNow:()=>{ awaySec=179; }, isLocked:()=>S.locked, showNotif:(t)=>showNotif({app:"TEST", text:t}) };
 
 /* ============ FINISH ============ */
 function finishGame(){
