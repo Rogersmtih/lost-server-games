@@ -133,6 +133,9 @@
   .brow.me{border-color:var(--accent2);font-weight:bold}
   .mailchip{display:block;width:calc(100% - 28px);margin:6px 14px;text-align:left;background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:1rem;cursor:pointer;min-height:52px}
   .mailchip.on{border-color:var(--accent2);background:#1d2b1a}
+  .vidframe{width:100%;height:210px;border:0;border-radius:12px;background:#000;display:block}
+  .vidrow{display:flex;gap:12px;align-items:center;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;width:100%;color:var(--ink);cursor:pointer;text-align:left}
+  .vidplay{flex:none;width:52px;height:52px;border-radius:12px;background:#c0392b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
   .hidden{display:none !important}
   .passphrase{font-family:"Courier New",monospace;font-size:1.3rem;letter-spacing:2px;background:#0e1430;border:2px dashed var(--accent2);border-radius:12px;padding:15px;text-align:center;color:var(--accent2);word-break:break-all}
   .pledge{background:var(--panel2);border-radius:12px;padding:8px 16px;margin:12px 0}
@@ -171,6 +174,13 @@
       </div>
       <div class="btn-row">
         <button class="btn" id="startBtn">▶ Start the week</button>
+      </div>
+      <div style="margin-top:18px;border-top:2px solid var(--line);padding-top:14px">
+        <h3 style="margin:.2em 0">🔁 Switching devices?</h3>
+        <p class="muted">Progress saves on this device by itself. To move to a different device, tap 💾 on the phone screen while playing, copy your resume code, carry it over (a school Doc or an email to yourself works), and paste it here.</p>
+        <textarea id="resumeIn" rows="3" style="width:100%;box-sizing:border-box" placeholder="Paste a resume code (it starts with UP1-)"></textarea>
+        <div class="btn-row"><button class="btn secondary" id="resumeBtn">▶ Resume from code</button></div>
+        <p class="muted" id="resumeMsg"></p>
         <button class="btn secondary hidden" id="resetBtn">Start over</button>
       </div>
       <p class="muted">Your week saves on this device as you play. Playing The Lost Server too? <a href="index.html" style="color:var(--accent)">Open it here</a>.</p>
@@ -181,7 +191,7 @@
   <section id="screenPhone" class="hidden">
     <div style="display:flex;justify-content:space-between;align-items:center">
       <strong>📱 Your phone</strong>
-      <button class="sound-btn" id="soundBtn" aria-pressed="true">🔊 Sound: on</button>
+      <span><button class="sound-btn" id="saveCodeBtn">💾 Resume code</button> <button class="sound-btn" id="soundBtn" aria-pressed="true">🔊 Sound: on</button></span>
     </div>
     <div class="phone os-ios" id="phoneEl">
       <button class="notif hidden" id="notif" aria-live="polite"></button>
@@ -200,6 +210,15 @@
       <div class="androidnav"><button id="anBack" aria-label="Back">◁</button><button id="anHome" aria-label="Home">○</button><button id="anRecents" aria-label="Recent apps">▢</button></div>
     </div>
     <p class="muted" style="text-align:center">Choices can't be undone — the chat moves on, like real life. Read first, tap second.</p>
+  </section>
+  <section id="savePanel" class="hidden">
+    <div class="card">
+      <h3 style="margin-top:0">💾 Your resume code</h3>
+      <p class="muted">This code IS your week — position, choices, meters, evidence, all of it. Copy the whole thing, carry it to the other device (school Doc, email to yourself), and paste it into "Switching devices?" on that device's start screen.</p>
+      <textarea id="saveOut" rows="4" readonly style="width:100%;box-sizing:border-box"></textarea>
+      <div class="btn-row"><button class="btn secondary" id="copySaveBtn">📋 Copy the code</button></div>
+      <p class="muted" id="copyMsg"></p>
+    </div>
   </section>
 
   <!-- FINISH -->
@@ -542,7 +561,7 @@ const APPS = [
   { id:"photos", e:"📷", n:"Photos" }, { id:"mail", e:"✉️", n:"School Mail" },
   { id:"music", e:"🎵", n:"Music" }, { id:"weather", e:"🌤️", n:"Weather" },
   { id:"games", e:"🎮", n:"Games" }, { id:"calendar", e:"🗓️", n:"Calendar" },
-  { id:"calc", e:"🧮", n:"Calculator" }, { id:"guide", e:"📘", n:"Field Guide" }
+  { id:"calc", e:"🧮", n:"Calculator" }, { id:"vidtube", e:"📺", n:"VidTube" }, { id:"guide", e:"📘", n:"Field Guide" }
 ];
 function appIdOf(scene){ if(!scene) return "messages"; if(/PicFeed|Safety/.test(scene.app)) return "picfeed"; if(/Mail/.test(scene.app)) return "mail"; if(/Photos/.test(scene.app)) return "photos"; return "messages"; }
 function render(){
@@ -553,7 +572,7 @@ function render(){
   $("sbTrust").textContent=S.trust;
   if(S.dayDone || S.view==="home"){ renderHome(); return; }
   if(S.view==="peekPhotos"){ renderPeekPhotos(); return; }
-  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga"].includes(S.view)){ renderAppScreen(S.view); return; }
+  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga","vidtube","vidplay"].includes(S.view)){ renderAppScreen(S.view); return; }
   const sc=curScene();
   $("sbClock").textContent=(sc&&sc.clock)||d.clock;
   const body=$("phoneBody");
@@ -583,7 +602,7 @@ function renderHome(){
   document.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click",()=>{
     const id=b.dataset.app; Snd.click();
     if(S.locked && FUN_APPS.includes(id)){ const n=$("homeNote"); if(n) n.textContent="🔒 Locked — Casey's week first. Tap the app with the red badge."; return; }
-    if(["guide","music","weather","games","calendar","calc"].includes(id)){ S.view=id; save(); render(); return; }
+    if(["guide","music","weather","games","calendar","calc","vidtube"].includes(id)){ S.view=id; save(); render(); return; }
     if(S.dayDone) return;
     if(id===badgeApp){ S.view="app"; save(); render(); }
     else if(id==="photos"){ S.view="peekPhotos"; save(); render(); }
@@ -739,7 +758,11 @@ const CAL = [ ["Monday","📚 Science homework due · 🏀 Practice 4 PM"], ["Tu
 const FLAVOR_THREADS = {
   mom: { icon:"💬 Messages", title:"Mom", msgs:["dinner at 6, don't be late 🍝"], chips:["👍 Got it","Can't wait!"], reply:"❤️" },
   jordan: { icon:"💬 Messages", title:"Jordan", msgs:["did u do the science homework","asking for a friend (me)"], chips:["Yeah — check your notes","Barely 😅"], reply:"lifesaver 🙏" },
-  likes: { icon:"🌅 PicFeed", title:"Your post", msgs:["Your photo from Saturday got 12 likes and 2 comments. @sam.h: “🔥🔥”"], chips:[], reply:"" }
+  likes: { icon:"🌅 PicFeed", title:"Your post", msgs:["Your photo from Saturday got 12 likes and 2 comments. @sam.h: “🔥🔥”"], chips:[], reply:"" },
+  dad: { icon:"💬 Messages", title:"Dad", msgs:["game saturday — I'm making burgers 🍔","you're on bun duty"], chips:["🍔 Say less","Bun duty accepted"], reply:"that's my kid" },
+  study: { icon:"💬 Messages", title:"Study Group 📚", msgs:["quiz moved to Thursday??","can someone confirm, asking for my GPA"], chips:["Confirmed — Thursday","We're doomed either way"], reply:"Thursday it is. study session wednesday, library" },
+  grandma: { icon:"💬 Messages", title:"Grandma", msgs:["call when you can, sweetie 💛","I made the soup you like"], chips:["Calling tonight!","❤️"], reply:"💛💛" },
+  sam: { icon:"💬 Messages", title:"Sam", msgs:["the snake leaderboard is mine and you know it 🐍"], chips:["For now 😏","Prove it"], reply:"library. lunch. tomorrow. 🐍" }
 };
 let flavorKey=null, flavorDone=false;
 function appHead(e, name, sub){ return `<div class="apphead"><button class="pbtn" data-home="1">‹ Home</button><div><div class="who">${e} ${name}</div><div class="sub">${sub}</div></div></div>`; }
@@ -829,6 +852,20 @@ function renderAppScreen(view){
     hold("galLeft",v=>{ if(GAL) GAL.left=v; }); hold("galRight",v=>{ if(GAL) GAL.right=v; });
     $("galFire").addEventListener("click",()=>{ galFire(); });
     $("galRestart").addEventListener("click",()=>{ startGal(); }); startGal();
+  } else if(view==="vidtube"){
+    body.innerHTML=appHead("📺","VidTube","strong bad emails, playing right in the phone")+
+    `<div class="appscreen"><p class="muted" style="margin-top:0">The whole shelf is one show: <strong>Strong Bad Email</strong>, from homestarrunner.com's official YouTube channel — played right here, no leaving the phone. Same rules as the games: three minutes, then it's back to Casey's week.</p>
+     ${SBEMAILS.map((v,i)=>`<button class="vidrow" data-vid="${i}"><span class="vidplay">▶</span><span><strong>#${v.n} — ${esc(v.t)}</strong><br><span class="muted">${esc(v.d)} · ${v.len}</span></span></button>`).join("")}
+     <p class="muted">If the school filter blocks YouTube, the player stays black — the story doesn't care, but Strong Bad would be furious. The full menu of 200+ emails lives at homestarrunner.com.</p></div>`;
+    body.querySelectorAll("[data-vid]").forEach(b=>b.addEventListener("click",()=>{ vidEp=+b.dataset.vid; S.view="vidplay"; save(); Snd.click(); render(); }));
+  } else if(view==="vidplay"){
+    const v=SBEMAILS[vidEp||0];
+    body.innerHTML=appHead("📺","VidTube","now playing")+
+    `<div class="appscreen"><iframe class="vidframe" src="https://www.youtube-nocookie.com/embed/${v.yt}?rel=0" title="Strong Bad Email #${v.n} — ${esc(v.t)}" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+     <h3 style="margin:.6em 0 .2em">Strong Bad Email #${v.n} — ${esc(v.t)}</h3>
+     <p class="muted">${esc(v.d)}</p>
+     <div class="btn-row"><button class="btn secondary" id="vidBack">‹ Back to the shelf</button></div></div>`;
+    $("vidBack").addEventListener("click",()=>{ S.view="vidtube"; save(); render(); });
   } else if(view==="flavor"){
     const F=FLAVOR_THREADS[flavorKey]||FLAVOR_THREADS.mom;
     body.innerHTML=appHead(F.icon.split(" ")[0], F.title, "just now")+
@@ -991,6 +1028,15 @@ function boardHTML(game){
   return `<div class="board"><h4>🏆 Leaderboard — this phone</h4>${rows.map(r=>`<div class="brow${r.me?" me":""}"><span>${r.me? "⭐ " : ""}${esc(r.n)}</span><span>${r.s}</span></div>`).join("")}<p class="muted">Your best score lives on this phone. Beat Sam. He's insufferable about it.</p></div>`;
 }
 
+
+const SBEMAILS = [
+  { n:58, t:"dragon", d:"Strong Bad teaches the world how to draw a dragon. TROGDOR THE BURNiNATOR is born.", len:"3:30", yt:"90X5NJleYJQ" },
+  { n:45, t:"techno", d:"Strong Bad makes a techno song. The system is down. The system is down.", len:"1:18", yt:"JwZwkk7q25I" },
+  { n:57, t:"japanese cartoon", d:"Strong Bad makes a Japanese cartoon. Stinkoman is born — blue hair, robot boots, huge mouth.", len:"2:06", yt:"8KqF9G_DQls" },
+  { n:118, t:"virus", d:"Strong Bad's Compy 386 gets a virus. 423,827 viruses found. A new record.", len:"4:09", yt:"Az49aNuYeJs" }
+];
+let vidEp=0;
+
 /* ============ NOTIFICATIONS ============ */
 let notifTimer=null, lastFlavorAt=Date.now(), nextFlavorIn=40, awaySec=0, awayArmed=true, lastFlavorText="";
 function showNotif(n){
@@ -1001,8 +1047,8 @@ function showNotif(n){
   clearTimeout(notifTimer); notifTimer=setTimeout(hideNotif, 7000);
 }
 function hideNotif(){ $("notif").classList.add("hidden"); clearTimeout(notifTimer); }
-const FUN_VIEWS=["music","weather","games","calendar","calc","bubblepop","snake","pacman","galaga","flavor"];
-const FUN_APPS=["music","weather","games","calendar","calc"];
+const FUN_VIEWS=["music","weather","games","calendar","calc","bubblepop","snake","pacman","galaga","flavor","vidtube","vidplay"];
+const FUN_APPS=["music","weather","games","calendar","calc","vidtube"];
 function noteProgress(){
   if(!S.locked) return;
   S.lockProgress=(S.lockProgress||0)+1;
@@ -1014,16 +1060,30 @@ const FLAVOR = [
   { app:"🎮 GAMES", text:"Sam invited you to Bubble Pop", go:"games" },
   { app:"💬 MESSAGES", text:"Mom: dinner at 6, don't be late 🍝", thread:"mom" },
   { app:"💬 MESSAGES", text:"Jordan: did u do the science homework", thread:"jordan" },
+  { app:"💬 MESSAGES", text:"Dad: game saturday — I'm making burgers 🍔", thread:"dad" },
+  { app:"💬 MESSAGES", text:"Study Group 📚: quiz moved to Thursday??", thread:"study" },
+  { app:"💬 MESSAGES", text:"Grandma: call when you can, sweetie 💛", thread:"grandma" },
+  { app:"💬 MESSAGES", text:"Sam: the snake leaderboard is mine and you know it 🐍", thread:"sam" },
   { app:"🗓️ CALENDAR", text:"Tomorrow: science quiz, 2nd period", go:"calendar" },
+  { app:"🗓️ CALENDAR", text:"Reminder: library books are due Friday", go:"calendar" },
+  { app:"🗓️ CALENDAR", text:"Next week: book fair in the library", go:"calendar" },
   { app:"🌅 PICFEED", text:"Your photo from Saturday got 12 likes", thread:"likes" },
-  { app:"🌤️ WEATHER", text:"Check the forecast — it is a cold one 🥶", go:"weather" },
+  { app:"📸 PHOTOS", text:"Memory from last winter: the snowman contest", go:"peekPhotos" },
+  { app:"📺 VIDTUBE", text:"Strong Bad Email #58 just hit your shelf — TROGDOR", go:"vidtube" },
+  { app:"📺 VIDTUBE", text:"Up next on your shelf: the system is down (techno)", go:"vidtube" },
   { app:"🎵 MUSIC", text:"Your Daily Mix just refreshed", go:"music" },
-  { app:"🗓️ CALENDAR", text:"Reminder: library books are due Friday", go:"calendar" }
+  { app:"🎮 GAMES", text:"Daily challenge: pop 15 bubbles in Bubble Pop", go:"games" },
+  { app:"🌤️ WEATHER", text:"Weekend outlook just updated — check it", go:"weather" },
+  { app:"📢 SCHOOL", text:"DaVinci: winter social Friday, 6 PM in the gym", go:"calendar" },
+  { app:"🚌 TRANSPORT", text:"Bus 4 is running about 10 minutes late today" },
+  { app:"🦉 LINGO", text:"Spanish streak: 12 days. Don't break it." },
+  { app:"🔋 BATTERY", text:"20% battery — a charger would be a great idea" },
+  { app:"🧮 CALCULATOR", text:"You have not opened Calculator in 3 days. It misses you.", go:"calc" }
 ];
 function fireFlavor(){
   let f; do { f=FLAVOR[Math.floor(Math.random()*FLAVOR.length)]; } while(f.text===lastFlavorText);
   lastFlavorText=f.text; lastFlavorAt=Date.now(); nextFlavorIn=45+Math.random()*50;
-  showNotif({ app:f.app, text:f.text, action:()=>{ if(f.thread){ flavorKey=f.thread; flavorDone=false; S.view="flavor"; } else S.view=f.go; save(); render(); } });
+  showNotif({ app:f.app, text:f.text, action:(f.thread||f.go)? ()=>{ if(f.thread){ flavorKey=f.thread; flavorDone=false; S.view="flavor"; } else S.view=f.go; save(); render(); } : null });
 }
 function storyNotif(){
   const sc=curScene(); if(!sc) return;
@@ -1043,6 +1103,23 @@ setInterval(()=>{
   if(!$("notif").classList.contains("hidden")) return;
   if((Date.now()-lastFlavorAt)/1000 > nextFlavorIn && S.view!=="app") fireFlavor();
 }, 1000);
+
+function exportSave(){ const p=Object.assign({}, S); delete p.choiceAt; return "UP1-"+btoa(unescape(encodeURIComponent(JSON.stringify(p)))); }
+function importSave(code){
+  try{
+    code=String(code||"").trim().replace(/\s+/g,"");
+    if(!code.startsWith("UP1-")) return false;
+    const p=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
+    if(!p || typeof p.day!=="number" || !STORY[p.day] || typeof p.scene!=="number") return false;
+    const fresh=freshState();
+    Object.keys(S).forEach(k=>{ delete S[k]; });
+    Object.assign(S, fresh, p); S.view="home"; save(); return true;
+  }catch(e){ return false; }
+}
+$("saveCodeBtn").addEventListener("click",()=>{ $("saveOut").value=exportSave(); $("savePanel").classList.toggle("hidden"); Snd.click(); });
+$("copySaveBtn").addEventListener("click",()=>{ const t=$("saveOut"); t.select(); const done=()=>{ $("copyMsg").textContent="Copied. Paste it somewhere you can reach from the other device."; }; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t.value).then(done).catch(()=>{ document.execCommand("copy"); done(); }); } else { document.execCommand("copy"); done(); } });
+$("resumeBtn").addEventListener("click",()=>{ if(importSave($("resumeIn").value)){ Snd.good(); show("screenPhone"); render(); } else { $("resumeMsg").textContent="That code didn't work — make sure you copied the whole thing, from UP1- to the end."; Snd.bad(); } });
+window.__saveCode=exportSave; window.__loadCode=importSave;
 window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=180; awayArmed=true; }, lockNow:()=>{ awaySec=179; }, isLocked:()=>S.locked, showNotif:(t)=>showNotif({app:"TEST", text:t}) };
 
 /* ============ FINISH ============ */

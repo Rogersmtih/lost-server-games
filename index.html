@@ -191,6 +191,13 @@
         <button class="btn secondary hidden" id="resetBtn">Start over</button>
       </div>
       <p class="kbd-hint">Your progress saves on this device as you play — you can close the page and come back.</p>
+      <div style="margin-top:16px;border-top:2px solid var(--line);padding-top:14px">
+        <h3 style="margin:.2em 0">🔁 Switching devices?</h3>
+        <p class="muted">Progress saves on this device by itself. To move to a different device, tap 💾 on the map screen while playing, copy your resume code, carry it over (a school Doc or an email to yourself works), and paste it here.</p>
+        <textarea id="resumeIn" rows="3" style="width:100%;box-sizing:border-box" placeholder="Paste a resume code (it starts with LS1-)"></textarea>
+        <div class="btn-row"><button class="btn secondary" id="resumeBtn" type="button">▶ Resume from code</button></div>
+        <p class="muted" id="resumeMsg"></p>
+      </div>
     </div>
     <div class="card">
       <h2>How it works</h2>
@@ -208,6 +215,13 @@
       <div class="progress-wrap" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
       <p class="muted" id="mapProgress">0 of 5 doors open</p>
       <div class="doors" id="doors"></div>
+      <div class="btn-row"><button class="btn secondary" id="saveCodeBtn" type="button">💾 My resume code</button></div>
+      <div id="savePanel" class="hidden">
+        <p class="muted">This code IS your run — rooms opened, codes won, sprite, hints, all of it. Copy the whole thing, carry it to the other device (school Doc, email to yourself), and paste it into "Switching devices?" on that device's start screen.</p>
+        <textarea id="saveOut" rows="4" readonly style="width:100%;box-sizing:border-box"></textarea>
+        <div class="btn-row"><button class="btn secondary" id="copySaveBtn" type="button">📋 Copy the code</button></div>
+        <p class="muted" id="copyMsg"></p>
+      </div>
     </div>
     <div class="card hidden" id="allClearCard">
       <h2>🎉 Every door is open!</h2>
@@ -587,6 +601,22 @@ function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return 
   const out=Object.assign(f,d); out.unlocked=d.unlocked||{}; out.hintStage=d.hintStage||{};
   out.rooms=f.rooms; ROOMS.forEach(r=>{ if(d.rooms && d.rooms[r.id]) out.rooms[r.id]=Object.assign(f.rooms[r.id], d.rooms[r.id]); });
   return out; }catch(e){ return freshState(); } }
+function exportSave(){ return "LS1-"+btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
+function importSave(code){
+  try{
+    code=String(code||"").trim().replace(/\s+/g,"");
+    if(!code.startsWith("LS1-")) return false;
+    const p=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
+    if(!p || typeof p!=="object" || !("unlocked" in p)) return false;
+    const fresh=freshState();
+    Object.keys(S).forEach(k=>{ delete S[k]; });
+    Object.assign(S, fresh, p); save(); return true;
+  }catch(e){ return false; }
+}
+window.__saveCode=exportSave; window.__loadCode=importSave;
+document.getElementById("saveCodeBtn").addEventListener("click",()=>{ $("saveOut").value=exportSave(); $("savePanel").classList.toggle("hidden"); Snd.click(); });
+document.getElementById("copySaveBtn").addEventListener("click",()=>{ const t=$("saveOut"); t.select(); const done=()=>{ $("copyMsg").textContent="Copied. Paste it somewhere you can reach from the other device."; }; if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t.value).then(done).catch(()=>{ document.execCommand("copy"); done(); }); } else { document.execCommand("copy"); done(); } });
+document.getElementById("resumeBtn").addEventListener("click",()=>{ if(importSave($("resumeIn").value)){ Snd.good(); applySettings(); $("teamName").value=S.name||""; renderPicker(); renderMap(); show("screenMap"); } else { $("resumeMsg").textContent="That code didn't work — make sure you copied the whole thing, from LS1- to the end."; Snd.bad(); } });
 S=load();
 
 /* ============ HELPERS ============ */
