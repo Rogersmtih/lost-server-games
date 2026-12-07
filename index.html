@@ -41,6 +41,20 @@
   .seg{display:inline-flex;flex-wrap:wrap;gap:8px;margin-top:4px}
   .seg button{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:12px 18px;font-size:1rem;cursor:pointer;min-height:52px}
   .seg button[aria-pressed="true"]{background:var(--accent);color:#06281a;border-color:var(--accent);font-weight:bold}
+  .avatar-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:6px}
+  .avatar-opt{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px 4px;cursor:pointer;color:var(--ink);min-height:78px;font-family:inherit}
+  .avatar-opt[aria-pressed="true"]{border-color:var(--accent2);background:#2a2110}
+  .avatar-opt .av-e{font-size:1.7rem;display:block}
+  .avatar-opt .av-n{font-size:.76rem;font-weight:bold}
+  .spritebar{display:flex;gap:12px;align-items:center;background:#171233;border:2px solid #6b5518;border-radius:var(--radius);padding:10px 14px;margin:12px 0}
+  .sprite-face{font-size:2.6rem;line-height:1}
+  .sprite-face.mood-excited{animation:avbounce .6s ease infinite}
+  .sprite-face.mood-sad{transform:rotate(-8deg) translateY(3px);filter:grayscale(.45)}
+  .sprite-face.mood-angry{animation:avshake .35s ease infinite}
+  @keyframes avbounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  @keyframes avshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+  .core-pips{margin-left:auto;font-size:1.05rem;letter-spacing:2px;white-space:nowrap}
+  .pip-on{color:var(--accent2)} .pip-off{color:var(--muted)}
   .bitbar{display:flex;gap:14px;align-items:flex-start;background:#0e2a22;border:2px solid #1e9e62;border-radius:var(--radius);padding:14px 16px;margin:14px 0}
   .bit-face{font-size:2.2rem;line-height:1;animation:bob 3s ease-in-out infinite}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
@@ -146,14 +160,22 @@
     <div class="bit-says"><div class="bit-name">BIT — ARCHIVE HELPER</div><p class="bit-line" id="bitLine">Booting up…</p></div>
   </div>
 
+  <div class="spritebar hidden" id="spritebar">
+    <div class="sprite-face" id="spriteFace" aria-hidden="true">🤖</div>
+    <div class="bit-says"><div class="bit-name" id="spriteName">YOUR SPRITE</div><p class="bit-line" id="spriteLine">Ready when you are!</p></div>
+    <div class="core-pips" id="corePips" title="Power Cores won back"></div>
+  </div>
+
   <section id="screenStart" class="screen">
     <div class="card">
       <div class="big-emoji" aria-hidden="true">🗄️🔐</div>
       <h1>The Lost Server</h1>
       <p class="story">Deep under the school sits the Archive — a server that stores everything your class learned this term. Tonight it locked itself behind <strong>five sealed rooms</strong>, and the only way back in is to prove you can <em>do</em> the work: build the machine, fix the sheet, check the feed, catch the fake, train the bot.</p>
-      <p>There are <strong>no timers</strong> and <strong>no penalties</strong>. Wrong taps just teach you something and let you try again. BIT the archive bot is with you the whole way.</p>
+      <p>There are <strong>no timers</strong> and <strong>no penalties</strong>. Wrong taps just teach you something and let you try again. Your sprite — you pick them below — was inside when it crashed and lost its <strong>five Power Cores</strong>, one in each room. Guide your sprite through, win the cores back, and open the Core Chamber at the end. BIT narrates; your sprite lives it — and feels every tap.</p>
       <label for="teamName">Your name</label>
       <input type="text" id="teamName" autocomplete="off" placeholder="Type your name">
+      <label>Choose your sprite — you'll guide them through the Archive</label>
+      <div class="avatar-grid" id="avatarGrid"></div>
       <label>Text size</label>
       <div class="seg" role="group" aria-label="Text size">
         <button id="tsStd" aria-pressed="true">Standard</button>
@@ -239,8 +261,9 @@
 
   <section id="screenFinish" class="screen hidden">
     <div class="card" style="text-align:center">
-      <div class="big-emoji" aria-hidden="true">🏆🗄️</div>
+      <div class="big-emoji" id="finishAvatar" aria-hidden="true">🏆🗄️</div>
       <h2 id="finishTeam">You found the server!</h2>
+      <p id="finishAvatarText"></p>
       <p>You built the machine, fixed the sheet, worked the feed, caught the fake and trained the bot. The Archive is open.</p>
       <p class="muted">The server's master passphrase:</p>
       <div class="passphrase" id="finishPass"></div>
@@ -491,6 +514,20 @@ function personalSeal(name){
   return letters+"-"+grouped;
 }
 
+
+/* ============ SPRITES — the player picks one and guides it through ============ */
+const AVATARS = [
+  { id:"bolt", e:"🤖", name:"Bolt" }, { id:"miso", e:"🐱", name:"Miso" }, { id:"biscuit", e:"🐶", name:"Biscuit" },
+  { id:"rusty", e:"🦊", name:"Rusty" }, { id:"bao", e:"🐼", name:"Bao" }, { id:"hoot", e:"🦉", name:"Professor Hoot" },
+  { id:"pickle", e:"🐸", name:"Pickle" }, { id:"nova", e:"🦄", name:"Nova" }, { id:"glitch", e:"👾", name:"Glitch" },
+  { id:"ember", e:"🐲", name:"Ember" }
+];
+const AV_LINES = {
+  excited:["YES!! That's it!", "Woohoo! Did you see that?!", "That's the one — I felt it!", "You got it! Keep going!", "YES! One step closer to my cores!"],
+  sad:["Aw… not that one.", "Ouch. Okay — read it once more?", "Not it. I still believe in you.", "Hmm… that didn't fit. Try again?", "That one stung a little. Slow down — we've got this."],
+  angry:["HEY. Stop just clicking everything!", "Guessing HURTS, you know. Read first!", "Click-click-click is NOT a strategy!", "I am not a piñata! Think, THEN tap.", "Keep guessing and we are NEVER getting my cores back!"]
+};
+
 /* ============ SOUND (all generated in the page — no audio files) ============ */
 const Snd = {
   ctx:null, musicTimer:null, step:0, on:true,
@@ -542,7 +579,7 @@ function bitSay(kind){
 /* ============ STATE ============ */
 const SAVE_KEY="lostServerGameV4";
 let S=null;
-function freshState(){ return { name:"", textSize:"std", sound:true, startedAt:null, finishedAt:null,
+function freshState(){ return { name:"", textSize:"std", sound:true, avatar:"bolt", avMood:"ok", avLine:"", avWrongs:[], startedAt:null, finishedAt:null,
   rooms:{ hardware:{placed:[],askIdx:0}, spreadsheet:{fixed:[],variant:0,solved:{}}, misinfo:{deck:null,done:0}, citizenship:{deck:null,stage:'call',marks:[],variants:{},emailsDone:0,action:false}, ai:{stage:0,deck:null,jdone:0} },
   unlocked:{}, keypadEntry:"", currentRoom:null, hintsUsed:0, hintStage:{} }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
@@ -606,6 +643,7 @@ $("finishResetBtn").addEventListener("click",()=>{ if(confirm("Play again? This 
 
 /* ============ MAP ============ */
 function renderMap(){
+  avatarIdle();
   $("mapTeam").textContent = S.name||"Player";
   const un=ROOMS.filter(r=>S.unlocked[r.id]).length;
   $("progressFill").style.width=(un/5*100)+"%";
@@ -639,6 +677,7 @@ function typeStory(text){
   el.textContent=""; let i=0; typeTimer=setInterval(()=>{ el.textContent=text.slice(0,++i); if(i>=text.length) clearInterval(typeTimer); },12);
 }
 function renderScene(){
+  avatarIdle(); renderAvatar();
   const rid=S.currentRoom; if(!rid) return;
   $("roomSlots").innerHTML=slotsHTML(rid);
   $("roomLockNote").textContent = S.unlocked[rid]? "— door open ✓" : roomCracked(rid)? "— code cracked! Use the keypad below." : `— ${beatsDone(rid)} of 4 jobs done`;
@@ -669,9 +708,9 @@ $("keypadClear").addEventListener("click",()=>{ S.keypadEntry=""; save(); render
 $("keypadGo").addEventListener("click",()=>{
   const rid=S.currentRoom;
   if(S.keypadEntry===CODES[rid]){
-    S.unlocked[rid]=true; S.keypadEntry=""; save(); Snd.unlock(); confettiBurst(80); bitSay("unlock"); renderScene();
+    S.unlocked[rid]=true; S.keypadEntry=""; save(); Snd.unlock(); confettiBurst(80); bitSay("unlock"); avatarCore(coresWon()); renderScene(); renderAvatar();
   } else {
-    Snd.bad(); $("keypadFb").textContent="The door stays shut. Compare your entry with the digits in the lock slots above — every finished job printed one."; $("keypadFb").className="feedback try";
+    Snd.bad(); avatarWrong(); $("keypadFb").textContent="The door stays shut. Compare your entry with the digits in the lock slots above — every finished job printed one."; $("keypadFb").className="feedback try";
     $("keypadCard").classList.remove("shake"); void $("keypadCard").offsetWidth; $("keypadCard").classList.add("shake");
   }
 });
@@ -704,12 +743,12 @@ function scenePC(){
     area.querySelectorAll("[data-part]").forEach(b=>b.addEventListener("click",()=>{
       const p=byId(b.dataset.part);
       if(p.id===wantId){
-        placed.push(p.id); st.askIdx=0; Snd.good(); bitSay("correct");
+        placed.push(p.id); st.askIdx=0; Snd.good(); bitSay("correct"); avatarRight();
         FB.pc=`✅ ${p.name} clicks into place — ${p.job}.`; FB.pcCls="good";
         if(placed.length===4) FB.pc="✅ That's the build! Press POWER and watch it boot.";
         save(); renderScene();
       } else {
-        Snd.bad(); bitSay("wrong"); st.askIdx++;
+        Snd.bad(); bitSay("wrong"); avatarWrong(); st.askIdx++;
         FB.pc=`That's the ${p.name} — ${p.job}. Read the new work order: same job, different words.`; FB.pcCls="try"; save(); renderScene();
       }
     }));
@@ -761,8 +800,8 @@ function sceneSheet(){
     area.innerHTML=html;
     area.querySelectorAll("[data-opt]").forEach(b=>b.addEventListener("click",()=>{
       const o=ordered[+b.dataset.opt];
-      if(o.ok){ st.solved[beat.want]={ formula:correct, value:sheetVal(beat.func, rows), rows:rows }; st.fixed.push(beat.want); st.variant=0; Snd.good(); bitSay(st.fixed.length===4?"cracked":"correct"); FB.sh=`✅ ${correct} → ${sheetVal(beat.func, rows)}. The cell calculates the truth.`; FB.shCls="good"; save(); renderScene(); }
-      else { Snd.bad(); bitSay("wrong"); st.variant++; FB.sh="❌ "+o.why+" The sheet deals you a fresh set of scores — same job, new numbers."; FB.shCls="try"; save(); renderScene(); }
+      if(o.ok){ st.solved[beat.want]={ formula:correct, value:sheetVal(beat.func, rows), rows:rows }; st.fixed.push(beat.want); st.variant=0; Snd.good(); bitSay(st.fixed.length===4?"cracked":"correct"); avatarRight(); FB.sh=`✅ ${correct} → ${sheetVal(beat.func, rows)}. The cell calculates the truth.`; FB.shCls="good"; save(); renderScene(); }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); st.variant++; FB.sh="❌ "+o.why+" The sheet deals you a fresh set of scores — same job, new numbers."; FB.shCls="try"; save(); renderScene(); }
     }));
     wireHints(area);
   } else {
@@ -790,11 +829,11 @@ function sceneFeed(){
   area.querySelectorAll("[data-fo]").forEach(b=>b.addEventListener("click",()=>{
     const pick=b.dataset.fo;
     if(stage===0){
-      if(pick===post.move){ feedStage=1; Snd.good(); FB.fd="✅ Right move. "+post.moveWhy; FB.fdCls="good"; }
-      else { Snd.bad(); bitSay("wrong"); rotate(st.deck); feedStage=0; FB.fd="❌ That move has its place — but it doesn't test THIS post's biggest clue. The post goes to the back of the deck; here's a different one."; FB.fdCls="try"; }
+      if(pick===post.move){ feedStage=1; Snd.good(); avatarRight(); FB.fd="✅ Right move. "+post.moveWhy; FB.fdCls="good"; }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); feedStage=0; FB.fd="❌ That move has its place — but it doesn't test THIS post's biggest clue. The post goes to the back of the deck; here's a different one."; FB.fdCls="try"; }
     } else {
-      if(pick===post.verdict){ st.deck.shift(); st.done++; feedStage=0; Snd.good(); bitSay(st.done===4?"cracked":"correct"); FB.fd="✅ "+post.verdictWhy; FB.fdCls="good"; if(st.done===4) confettiBurst(40); }
-      else { Snd.bad(); bitSay("wrong"); rotate(st.deck); feedStage=0; FB.fd="❌ Not the call the evidence supports: "+post.moveWhy+" The post goes to the back of the deck."; FB.fdCls="try"; }
+      if(pick===post.verdict){ st.deck.shift(); st.done++; feedStage=0; Snd.good(); avatarRight(); bitSay(st.done===4?"cracked":"correct"); FB.fd="✅ "+post.verdictWhy; FB.fdCls="good"; if(st.done===4) confettiBurst(40); }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); feedStage=0; FB.fd="❌ Not the call the evidence supports: "+post.moveWhy+" The post goes to the back of the deck."; FB.fdCls="try"; }
     }
     save(); renderScene();
   }));
@@ -810,8 +849,8 @@ function sceneInbox(){
     <p class="feedback ${FB.acCls||""}" role="status">${FB.ac||""}</p></div>`;
     area.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>{
       const o=EMAIL_ACTION.options[+b.dataset.act];
-      if(o.ok){ st.action=true; Snd.good(); bitSay("cracked"); FB.ac="✅ "+o.why; FB.acCls="good"; confettiBurst(40); }
-      else { Snd.bad(); bitSay("wrong"); FB.ac="❌ "+o.why; FB.acCls="try"; }
+      if(o.ok){ st.action=true; Snd.good(); bitSay("cracked"); avatarRight(); FB.ac="✅ "+o.why; FB.acCls="good"; confettiBurst(40); }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); FB.ac="❌ "+o.why; FB.acCls="try"; }
       save(); renderScene();
     }));
     return;
@@ -834,11 +873,11 @@ function sceneInbox(){
     area.querySelectorAll("[data-call]").forEach(b=>b.addEventListener("click",()=>{
       const saidFake=b.dataset.call==="fake";
       if(saidFake===em.fake){
-        Snd.good();
+        Snd.good(); avatarRight();
         if(em.fake){ st.stage="hunt"; st.marks=[]; FB.in="✅ Good call — it's a fake. Now mark every red flag inside it."; FB.inCls="good"; }
-        else { st.deck.shift(); st.emailsDone++; st.stage="call"; bitSay("correct"); FB.in="✅ Good call — that one is REAL, and it's filed safe. Calling a real email fake would have failed this check: the flags matter, and so does a clean sender."; FB.inCls="good"; if(st.emailsDone===3) FB.in+=" Inbox sorted — one last decision."; }
+        else { st.deck.shift(); st.emailsDone++; st.stage="call"; bitSay("correct"); avatarRight(); FB.in="✅ Good call — that one is REAL, and it's filed safe. Calling a real email fake would have failed this check: the flags matter, and so does a clean sender."; FB.inCls="good"; if(st.emailsDone===3) FB.in+=" Inbox sorted — one last decision."; }
       } else {
-        Snd.bad(); bitSay("wrong"); rotate(st.deck); st.stage="call"; st.marks=[];
+        Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); st.stage="call"; st.marks=[];
         FB.in = em.fake? "❌ That one was a FAKE — the flags were hiding in it. The inbox deals you the next email; the fake will come back around." : "❌ That one was REAL — a clean sender and no traps. It goes back in the pile; the inbox deals you the next email.";
         FB.inCls="try";
       }
@@ -862,8 +901,8 @@ function sceneInbox(){
     $("huntCheck").addEventListener("click",()=>{
       const want=new Set(flagIds), got=new Set(st.marks);
       const exact=want.size===got.size && [...want].every(x=>got.has(x));
-      if(exact){ st.deck.shift(); st.emailsDone++; st.stage="call"; st.marks=[]; Snd.good(); bitSay(st.emailsDone===3?"correct":"correct"); FB.in=`✅ Every flag caught: ${em.segments.filter(s=>s.flag).map(s=>s.why.split(" — ")[0].replace("RED FLAG","").trim()).join(" · ")}. Email deleted.`; FB.inCls="good"; if(st.emailsDone===3) FB.in+=" Inbox sorted — one last decision."; }
-      else { Snd.bad(); bitSay("wrong"); st.variants[em.id]=variant+1; st.marks=[]; FB.in="❌ Not exactly the flag set — some marks are on innocent parts, or a flag is still hiding. The email re-words itself; read the new version carefully."; FB.inCls="try"; }
+      if(exact){ st.deck.shift(); st.emailsDone++; st.stage="call"; st.marks=[]; Snd.good(); avatarRight(); bitSay(st.emailsDone===3?"correct":"correct"); FB.in=`✅ Every flag caught: ${em.segments.filter(s=>s.flag).map(s=>s.why.split(" — ")[0].replace("RED FLAG","").trim()).join(" · ")}. Email deleted.`; FB.inCls="good"; if(st.emailsDone===3) FB.in+=" Inbox sorted — one last decision."; }
+      else { Snd.bad(); bitSay("wrong"); avatarWrong(); st.variants[em.id]=variant+1; st.marks=[]; FB.in="❌ Not exactly the flag set — some marks are on innocent parts, or a flag is still hiding. The email re-words itself; read the new version carefully."; FB.inCls="try"; }
       save(); renderScene();
     });
     wireHints(area);
@@ -893,10 +932,10 @@ function sceneBot(){
     area.innerHTML=head;
     area.querySelectorAll("[data-bin]").forEach(b=>b.addEventListener("click",()=>{
       if(b.dataset.bin===card.bin){
-        Snd.good(); FB.bt="✅ Taught! "+(card.fb||"The bot files that away."); FB.btCls="good";
+        Snd.good(); avatarRight(); FB.bt="✅ Taught! "+(card.fb||"The bot files that away."); FB.btCls="good";
         st.deck.shift();
         if(!st.deck.length){ st.stage++; st.deck=null; bitSay(st.stage===2?"correct":"correct"); FB.bt+=" Round complete."; }
-      } else { Snd.bad(); bitSay("wrong"); rotate(st.deck); FB.bt="❌ Not that bin. "+(card.fb||"Read the card's words once more — it comes back around at the end of the deck."); FB.btCls="try"; }
+      } else { Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); FB.bt="❌ Not that bin. "+(card.fb||"Read the card's words once more — it comes back around at the end of the deck."); FB.btCls="try"; }
       save(); renderScene();
     }));
     wireHints(area);
@@ -912,10 +951,10 @@ function sceneBot(){
     area.querySelectorAll("[data-judge]").forEach(b=>b.addEventListener("click",()=>{
       const saidFake=b.dataset.judge==="fake";
       if(saidFake===card.fake){
-        Snd.good(); FB.bt=(card.fake?"✅ Caught it. ":"✅ Right — it's real. ")+card.why; FB.btCls="good";
+        Snd.good(); avatarRight(); FB.bt=(card.fake?"✅ Caught it. ":"✅ Right — it's real. ")+card.why; FB.btCls="good";
         st.deck.shift(); st.jdone++;
         if(st.jdone>=4){ st.deck=null; bitSay("cracked"); confettiBurst(40); }
-      } else { Snd.bad(); bitSay("wrong"); rotate(st.deck); FB.bt="❌ Look once more — check the hands, the words, the edges. The card goes to the back of the deck."; FB.btCls="try"; }
+      } else { Snd.bad(); bitSay("wrong"); avatarWrong(); rotate(st.deck); FB.bt="❌ Look once more — check the hands, the words, the edges. The card goes to the back of the deck."; FB.btCls="try"; }
       save(); renderScene();
     }));
     wireHints(area);
@@ -934,23 +973,67 @@ $("finalBackBtn").addEventListener("click",()=>{ Snd.click(); renderMap(); show(
 $("finalGo").addEventListener("click",()=>{
   for(const r of ROOMS){
     const v=($("fin-"+r.id).value||"").trim();
-    if(v!==CODES[r.id]){ Snd.bad(); const fb=$("finalFb"); fb.textContent=`Not yet — the ${r.name} code doesn't match. Check the map door (or your scratch paper) and try again.`; fb.className="feedback try"; return; }
+    if(v!==CODES[r.id]){ Snd.bad(); avatarWrong(); const fb=$("finalFb"); fb.textContent=`Not yet — the ${r.name} code doesn't match. Check the map door (or your scratch paper) and try again.`; fb.className="feedback try"; return; }
   }
   if(!S.finishedAt) S.finishedAt=Date.now();
   save(); Snd.fanfare(); confettiBurst(160); bitSay("finish");
+  const avF=avatar();
+  $("finishAvatar").textContent=avF.e+"👑";
+  avatarSay("excited", "WE DID IT! I'm Guardian of the Server now! 🏆 Thank you for guiding me!");
   const name=S.name||"Player";
   $("finishTeam").textContent=`${name} — you did it!`;
   $("finishPass").textContent=PASSPHRASE;
   const seal=personalSeal(S.name);
   $("finishSeal").textContent= seal? seal : "No name entered — go back to the start and add your name, so this screen is yours.";
   let mins=""; if(S.startedAt&&S.finishedAt){ const m=Math.max(1,Math.round((S.finishedAt-S.startedAt)/60000)); mins=` · finished in about ${m} minute${m===1?"":"s"}`; }
+  $("finishAvatarText").textContent=`${avF.name} did it — with you guiding, ${name} won back all five Power Cores, opened the Core Chamber and rebooted the Archive. The school's files are safe, and ${avF.name} is now 🏆 Guardian of the Server.`;
   $("finishStats").textContent=`Hints used: ${S.hintsUsed}${mins}`;
   show("screenFinish");
 });
 $("finishMapBtn").addEventListener("click",()=>{ Snd.click(); renderMap(); show("screenMap"); });
 
+
+/* ============ SPRITE ENGINE ============ */
+function avatar(){ return AVATARS.find(a=>a.id===S.avatar)||AVATARS[0]; }
+function pickLine(pool){ return pool[Math.floor(Math.random()*pool.length)]; }
+function coresWon(){ return ROOMS.filter(r=>S.unlocked[r.id]).length; }
+function renderAvatar(){
+  const bar=$("spritebar"); if(!bar) return;
+  bar.classList.toggle("hidden", !S.startedAt);
+  const av=avatar();
+  $("spriteFace").textContent=av.e;
+  $("spriteFace").className="sprite-face mood-"+(S.avMood||"ok");
+  const badge={excited:" 😄", sad:" 😢", angry:" 😠", ok:""}[S.avMood]||"";
+  $("spriteName").textContent=(av.name+" — YOUR SPRITE"+badge).toUpperCase();
+  $("spriteLine").textContent=S.avLine||"Ready when you are — guide me to my cores!";
+  $("corePips").innerHTML=ROOMS.map(r=>`<span class="${S.unlocked[r.id]?"pip-on":"pip-off"}">${S.unlocked[r.id]?"⚡":"○"}</span>`).join("");
+}
+function avatarSay(mood, line){ S.avMood=mood; S.avLine=line; save(); renderAvatar(); }
+function avatarRight(){ S.avWrongs=[]; avatarSay("excited", pickLine(AV_LINES.excited)); }
+function avatarWrong(){
+  const now=Date.now(); S.avWrongs=(S.avWrongs||[]).filter(t=>now-t<8000); S.avWrongs.push(now);
+  if(S.avWrongs.length>=3){ avatarSay("angry", pickLine(AV_LINES.angry)); }
+  else avatarSay("sad", pickLine(AV_LINES.sad));
+}
+function avatarCore(n){ avatarSay("excited", n>=5? "ALL FIVE CORES! The Core Chamber will open now — take me to the Final Door!" : `CORE ${n} IS BACK IN MY PACK! ⚡ ${5-n} to go!`); }
+function avatarIdle(){
+  if(S.avMood!=="ok") return;
+  const n=coresWon();
+  S.avLine=`Power Cores: ${n} of 5. `+(n===0? "The Core Chamber won't open without all five. Guide me, please!" : n<5? "Each room hides one core. Keep guiding me!" : "All five cores are mine again! Take me to the Final Door!");
+  renderAvatar();
+}
+function renderPicker(){
+  $("avatarGrid").innerHTML=AVATARS.map(a=>`<button class="avatar-opt" data-av="${a.id}" aria-pressed="${S.avatar===a.id}"><span class="av-e">${a.e}</span><span class="av-n">${a.name}</span></button>`).join("");
+  document.querySelectorAll("[data-av]").forEach(b=>b.addEventListener("click",()=>{
+    S.avatar=b.dataset.av; S.avMood="ok"; S.avLine=`${avatar().name}, at your service! I lost my five Power Cores in the crash — guide me room to room and win them back!`;
+    save(); renderPicker(); renderAvatar(); Snd.good();
+  }));
+}
+
 /* ============ INIT ============ */
 applySettings();
+renderPicker();
+renderAvatar();
 $("teamName").value=S.name||"";
 if(S.startedAt||ROOMS.some(r=>S.unlocked[r.id])) $("resetBtn").classList.remove("hidden");
 bitSay(S.startedAt? "Welcome back. Your progress is right where you left it — the map remembers." : "I'm BIT, the archive's helper bot. Type your name, press Enter the Archive, and let's open some doors.");
