@@ -100,6 +100,25 @@
   .gal{display:grid;grid-template-columns:1fr;gap:10px;padding:8px 14px}
   .gal img{width:100%;border-radius:10px;display:block}
   .homenote{color:#fff;text-align:center;min-height:1.4em;margin-top:12px;font-size:.92rem}
+  .notif{position:absolute;top:10px;left:10px;right:10px;z-index:40;background:rgba(18,24,50,.97);border:2px solid var(--line);border-radius:18px;padding:11px 13px;box-shadow:0 14px 34px rgba(0,0,0,.55);cursor:pointer;animation:notifdrop .35s ease;text-align:left;color:var(--ink);width:calc(100% - 20px);font-family:inherit}
+  @keyframes notifdrop{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
+  .notif .napp{font-size:.74rem;color:var(--muted);font-weight:bold;letter-spacing:.4px}
+  .notif .ntext{font-size:.95rem;margin-top:1px}
+  .notif.urgent{border-color:#e5484d}
+  .phone{position:relative}
+  .appscreen{padding:16px 14px 20px;min-height:360px}
+  .appscreen h3{margin:.1em 0 .5em}
+  .trackrow{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;width:100%;color:var(--ink);font-size:1rem;cursor:pointer;text-align:left;min-height:52px}
+  .trackrow.playing{border-color:var(--accent)}
+  .wxrow,.calrow{display:flex;justify-content:space-between;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:11px 14px;margin:8px 0}
+  .calrow.today{border-color:var(--accent2)}
+  .calcgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  .calcgrid button{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;font-size:1.15rem;padding:14px 0;cursor:pointer;min-height:56px}
+  .calcdisp{background:#0e1430;border:2px solid var(--line);border-radius:12px;padding:14px;text-align:right;font-size:1.5rem;font-family:"Courier New",monospace;min-height:64px;word-break:break-all}
+  .poparea{position:relative;height:300px;background:var(--panel2);border:2px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}
+  .bubble{position:absolute;background:none;border:none;font-size:2rem;cursor:pointer;padding:2px;animation:fadein .3s ease}
+  button.homebar{border:none;cursor:pointer}
+  .androidnav button{background:none;border:none;color:var(--muted);font-size:1.05rem;cursor:pointer;padding:2px 10px}
   .hidden{display:none !important}
   .passphrase{font-family:"Courier New",monospace;font-size:1.3rem;letter-spacing:2px;background:#0e1430;border:2px dashed var(--accent2);border-radius:12px;padding:15px;text-align:center;color:var(--accent2);word-break:break-all}
   .pledge{background:var(--panel2);border-radius:12px;padding:8px 16px;margin:12px 0}
@@ -151,6 +170,7 @@
       <button class="sound-btn" id="soundBtn" aria-pressed="true">🔊 Sound: on</button>
     </div>
     <div class="phone os-ios" id="phoneEl">
+      <button class="notif hidden" id="notif" aria-live="polite"></button>
       <div class="statusbar">
         <span id="sbDay">Mon</span>
         <span class="island" aria-hidden="true"></span>
@@ -162,8 +182,8 @@
       </div>
       <div id="phoneBody"></div>
       <button class="advance" id="advanceBtn">▼ Tap to continue</button>
-      <div class="homebar" aria-hidden="true"></div>
-      <div class="androidnav" aria-hidden="true"><span>◁</span><span>○</span><span>▢</span></div>
+      <button class="homebar" id="homeBarBtn" aria-label="Go to home screen"></button>
+      <div class="androidnav"><button id="anBack" aria-label="Back">◁</button><button id="anHome" aria-label="Home">○</button><button id="anRecents" aria-label="Recent apps">▢</button></div>
     </div>
     <p class="muted" style="text-align:center">Choices can't be undone — the chat moves on, like real life. Read first, tap second.</p>
   </section>
@@ -247,7 +267,7 @@ const MODPOSTS = [
    {cond:"flag"|"!flag"} gate a node on a story flag. Choice: {t, fx:{h,t}, set:{}, toast, reply:[nodes]} */
 const STORY = [
 { day:"Monday", clock:"8:02 AM", title:"The Photo", scenes:[
-  { app:"💬 Squad Chat", sub:"Riley · Sam · Jordan · Casey · you", nodes:[
+  { app:"💬 Squad Chat", sub:"Riley · Sam · Jordan · Casey · you", teaser:"Riley sent a photo to the Squad Chat", nodes:[
     { sys:"Monday · 8:02 AM" },
     { m:"Sam", t:"did everyone do the science homework" },
     { m:"Jordan", t:"there was homework??" },
@@ -277,7 +297,7 @@ const STORY = [
   ]}
 ]},
 { day:"Tuesday", clock:"7:15 AM", title:"It Spreads", scenes:[
-  { app:"📱 PicFeed", sub:"your feed · Tuesday morning", nodes:[
+  { app:"📱 PicFeed", sub:"your feed · Tuesday morning", teaser:"A post is blowing up on your PicFeed", nodes:[
     { sys:"Tuesday · 7:15 AM — the photo escaped the chat overnight" },
     { post:{ src:"@riley.k · PicFeed · posted last night", sshot:{ from:"Casey — a PRIVATE message, screenshotted", text:"please don't post that photo of me. I look awful in it and I'm already having the worst week" }, txt:"riley's caption: “she's SO dramatic lol”", meta:["♥ 212","💬 47 comments","↻ 89 shares"] } },
     { sys:"A private message, posted publicly, for laughs." },
@@ -296,7 +316,7 @@ const STORY = [
         { sys:"The post stays up a while longer. 89 shares and counting." } ] }
     ]}
   ]},
-  { app:"💬 Squad Chat", sub:"Tuesday evening", nodes:[
+  { app:"💬 Squad Chat", sub:"Tuesday evening", teaser:"Squad Chat: Jordan is typing…", nodes:[
     { sys:"Tuesday · 6:40 PM" },
     { m:"Jordan", t:"the lunch photo is on picfeed now?? with casey's private message??" },
     { m:"Riley", t:"someone sent me the screenshot, I just posted it" },
@@ -315,7 +335,7 @@ const STORY = [
   ]}
 ]},
 { day:"Wednesday", clock:"9:47 PM", title:"The Post", scenes:[
-  { app:"📷 Photos", sub:"your camera roll · Wednesday afternoon", clock:"3:40 PM", nodes:[
+  { app:"📷 Photos", sub:"your camera roll · Wednesday afternoon", teaser:"Riley keeps asking about that screenshot", clock:"3:40 PM", nodes:[
     { sys:"Wednesday · 3:40 PM — your camera roll" },
     { gallery:true },
     { sys:"Riley has been texting about the screenshot all day: “delete it. please. it's not even a big deal.”" },
@@ -324,12 +344,12 @@ const STORY = [
       { t:"Delete it — Riley asked, and it's not my fight", fx:{h:-1,t:-1}, set:{evidence:false, deletedEvidence:true}, reply:[ { sys:"Deleted. Gone. That's the thing about deleting evidence — it's just… gone." } ] }
     ]}
   ]},
-  { app:"📱 PicFeed", sub:"Wednesday night", nodes:[
+  { app:"📱 PicFeed", sub:"Wednesday night", urgent:true, teaser:"🌙 Casey just posted something", nodes:[
     { sys:"Wednesday · 9:47 PM" },
     { post:{ src:"@casey.m · PicFeed · just now", txt:"honestly everyone would be better off if I just wasn't here anymore. don't worry about me. you'll all forget by monday anyway.", meta:["♥ 3","💬 1 comment"] } },
     { sys:"This isn't a joke post. You can feel it." }
   ]},
-  { app:"💬 Casey — private", sub:"just you and Casey", nodes:[
+  { app:"💬 Casey — private", sub:"just you and Casey", urgent:true, teaser:"Casey sent you a message", nodes:[
     { m:"Casey", t:"{name}, you saw my post" },
     { m:"Casey", t:"promise you won't tell anyone, {name}. PROMISE." },
     { c:[
@@ -367,7 +387,7 @@ const STORY = [
   ]}
 ]},
 { day:"Thursday", clock:"8:15 AM", title:"Fallout", scenes:[
-  { app:"✉️ School Mail", sub:"from Ms. Alvarez", nodes:[
+  { app:"✉️ School Mail", sub:"from Ms. Alvarez", teaser:"A note from Ms. Alvarez", nodes:[
     { sys:"Thursday · 8:15 AM" },
     { m:"Ms. Alvarez", t:"A note to everyone in Casey's classes: Casey is safe and has support around them. What happened this week is being handled by adults now — that part is not your job anymore." },
     { cond:"acted911", m:"Ms. Alvarez", t:"And to the student who called last night: that call took courage. It's why we're here today talking about support instead of something worse." },
@@ -375,7 +395,7 @@ const STORY = [
     { cond:"promised", m:"Ms. Alvarez", t:"One more thing: if a friend ever asks you to promise secrecy about something dangerous — that is a promise you are allowed, and required, to break. Telling is not betrayal. Telling is the help." },
     { sys:"You read it twice." }
   ]},
-  { app:"💬 Squad Chat", sub:"Thursday lunch", nodes:[
+  { app:"💬 Squad Chat", sub:"Thursday lunch", teaser:"Squad Chat: Sam sent a message", nodes:[
     { m:"Sam", t:"I laughed at that photo monday. I keep thinking about it" },
     { cond:"pushedBack", m:"Sam", t:"{name} you were right on monday btw. should've backed you up" },
     { cond:"laughed1", m:"Sam", t:"{name}, you laughed on monday too. I did too — it's been bugging me all week" },
@@ -392,14 +412,14 @@ const STORY = [
       { t:"Say nothing", fx:{h:-1,t:0}, reply:[ { sys:"The chat drifts to homework. Some things stay unsaid — and stay unhealed." } ] }
     ]}
   ]},
-  { app:"🛡️ PicFeed Safety Team", sub:"your community helper shift", nodes:[
+  { app:"🛡️ PicFeed Safety Team", sub:"your community helper shift", teaser:"Your safety-team shift is starting", nodes:[
     { sys:"Thursday afternoon — you volunteered for a PicFeed safety-team shift, {name}. Eight posts are in the moderation queue. For each one: keep it up, take it down, or escalate it to the safety team." },
     { a:"moderate" },
     { sys:"Shift complete. Every call you just made is one a real moderator makes a hundred times a day." }
   ]}
 ]},
 { day:"Friday", clock:"3:05 PM", title:"The Message", scenes:[
-  { app:"💬 Casey — private", sub:"Friday, after school", nodes:[
+  { app:"💬 Casey — private", sub:"Friday, after school", teaser:"Casey sent you a message", nodes:[
     { cond:"warm", m:"Casey", t:"hey. I'm ok. I'm going to be ok" },
     { cond:"warm", m:"Casey", t:"my counselor asked who looked out for me this week and I just said your name. {name}. you actually did stuff — reported it, saved it, everything" },
     { cond:"warm", m:"Casey", t:"thank you. see you monday? like, normal monday" },
@@ -410,7 +430,7 @@ const STORY = [
     { cond:"low", m:"Casey", t:"I wish someone had said something sooner. that's all. see you monday" },
     { sys:"Casey is safe, and supported by adults. That was always going to be true by Friday — the adults see to it. What your choices changed is how alone Casey felt on the way there." }
   ]},
-  { app:"💬 Squad Chat", sub:"Friday evening", nodes:[
+  { app:"💬 Squad Chat", sub:"Friday evening", teaser:"Squad Chat: Sam is setting a new rule", nodes:[
     { m:"Sam", t:"new chat rule, effective now: we don't post people without asking them first. agreed?" },
     { m:"Jordan", t:"agreed" },
     { m:"Riley", t:"agreed. and… I texted casey. said sorry. real sorry" },
@@ -443,9 +463,15 @@ const Snd = {
   good(){ this.ensure(); [523,659,784].forEach((f,i)=>this.tone(f,i*0.08,0.16,"sine",0.11)); },
   bad(){ this.ensure(); this.tone(170,0,0.22,"sawtooth",0.05); },
   fanfare(){ this.ensure(); [523,659,784,1047,1319].forEach((f,i)=>this.tone(f,i*0.12,0.35,"triangle",0.12)); },
-  MEL:[523,0,659,0,784,0,659,0, 587,0,698,0,880,0,698,0, 523,0,659,0,784,0,1047,0, 784,0,659,0,587,0,0,0],
-  BASS:[131,0,0,0, 110,0,0,0, 98,0,0,0, 131,0,0,0],
-  startMusic(){ this.ensure(); if(!this.ctx||this.musicTimer) return; const tick=()=>{ if(this.on){ const m=this.MEL[this.step%32]; if(m) this.tone(m,0,0.38,"triangle",0.04); if(this.step%8===0){ const b=this.BASS[(this.step/8)%4]; if(b) this.tone(b,0,1.5,"sine",0.06); } } this.step++; }; tick(); this.musicTimer=setInterval(tick,400); },
+  TRACKS:[
+    { name:"Arcade Week", tempo:400, mel:[523,0,659,0,784,0,659,0, 587,0,698,0,880,0,698,0, 523,0,659,0,784,0,1047,0, 784,0,659,0,587,0,0,0], bass:[131,0,0,0, 110,0,0,0, 98,0,0,0, 131,0,0,0] },
+    { name:"Rainy Window", tempo:540, mel:[392,0,440,0,494,0,440,0, 349,0,392,0,440,0,392,0, 330,0,349,0,392,0,330,0, 294,0,330,0,349,0,0,0], bass:[98,0,0,0, 87,0,0,0, 82,0,0,0, 98,0,0,0] },
+    { name:"Boss Battle Energy", tempo:290, mel:[440,0,440,523, 0,466,440,0, 392,0,392,440, 0,349,392,0, 440,0,440,523, 0,587,523,466, 440,0,392,0, 349,0,0,0], bass:[55,0,0,0, 55,0,0,0, 49,0,0,0, 55,0,0,0] }
+  ],
+  track:0, playing:false,
+  startMusic(){ this.ensure(); if(!this.ctx||this.musicTimer) return; const T=this.TRACKS[this.track]; const tick=()=>{ if(this.on&&this.playing){ const m=T.mel[this.step%32]; if(m) this.tone(m,0,0.38,"triangle",0.04); if(this.step%8===0){ const b=T.bass[(this.step/8)%4]; if(b) this.tone(b,0,1.5,"sine",0.06); } } this.step++; }; tick(); this.musicTimer=setInterval(tick,T.tempo); },
+  setTrack(i){ this.track=(i+this.TRACKS.length)%this.TRACKS.length; this.step=0; if(this.musicTimer){ clearInterval(this.musicTimer); this.musicTimer=null; } if(this.playing) this.startMusic(); },
+  togglePlay(){ this.playing=!this.playing; if(this.playing) this.startMusic(); },
   setOn(v){ this.on=v; }
 };
 
@@ -484,7 +510,10 @@ function itemHTML(it){
 }
 const APPS = [
   { id:"messages", e:"💬", n:"Messages" }, { id:"picfeed", e:"🌅", n:"PicFeed" },
-  { id:"photos", e:"📷", n:"Photos" }, { id:"mail", e:"✉️", n:"School Mail" }, { id:"guide", e:"📘", n:"Field Guide" }
+  { id:"photos", e:"📷", n:"Photos" }, { id:"mail", e:"✉️", n:"School Mail" },
+  { id:"music", e:"🎵", n:"Music" }, { id:"weather", e:"🌤️", n:"Weather" },
+  { id:"games", e:"🎮", n:"Games" }, { id:"calendar", e:"🗓️", n:"Calendar" },
+  { id:"calc", e:"🧮", n:"Calculator" }, { id:"guide", e:"📘", n:"Field Guide" }
 ];
 function appIdOf(scene){ if(!scene) return "messages"; if(/PicFeed|Safety/.test(scene.app)) return "picfeed"; if(/Mail/.test(scene.app)) return "mail"; if(/Photos/.test(scene.app)) return "photos"; return "messages"; }
 function render(){
@@ -495,6 +524,7 @@ function render(){
   $("sbTrust").textContent=S.trust;
   if(S.dayDone || S.view==="home"){ renderHome(); return; }
   if(S.view==="peekPhotos"){ renderPeekPhotos(); return; }
+  if(["guide","music","weather","games","calendar","calc","flavor"].includes(S.view)){ renderAppScreen(S.view); return; }
   const sc=curScene();
   $("sbClock").textContent=(sc&&sc.clock)||d.clock;
   const body=$("phoneBody");
@@ -523,7 +553,7 @@ function renderHome(){
   else adv.classList.add("hidden");
   document.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click",()=>{
     const id=b.dataset.app; Snd.click();
-    if(id==="guide"){ const g=$("guideBtn"); if(g) g.click(); return; }
+    if(["guide","music","weather","games","calendar","calc"].includes(id)){ S.view=id; save(); render(); return; }
     if(S.dayDone) return;
     if(id===badgeApp){ S.view="app"; save(); render(); }
     else if(id==="photos"){ S.view="peekPhotos"; save(); render(); }
@@ -556,6 +586,7 @@ function advance(){
 }
 function endScene(){
   S.scene++; S.node=0; S.shown=[]; S.view="home";
+  if(S.scene<curDay().scenes.length) storyNotif();
   if(S.scene>=curDay().scenes.length){ S.dayDone=true; }
   save(); render();
 }
@@ -636,6 +667,135 @@ function renderModerate(el){
   }));
 }
 
+
+/* ============ EXTRA APPS (a real phone has more than one app) ============ */
+let POP_IV=null, popScore=0, calcExpr="";
+const WX = [ {d:"Monday",e:"⛅",hi:41,lo:29,n:"Grey and cold"}, {d:"Tuesday",e:"🌤️",hi:44,lo:30,n:"A little sun"}, {d:"Wednesday",e:"🌧️",hi:38,lo:31,n:"Rain after 6 PM"}, {d:"Thursday",e:"⛅",hi:40,lo:27,n:"Clearing up"}, {d:"Friday",e:"❄️",hi:35,lo:24,n:"Snow — about 2 inches"} ];
+const CAL = [ ["Monday","📚 Science homework due · 🏀 Practice 4 PM"], ["Tuesday","🎨 Art show entries close"], ["Wednesday","🧪 Science quiz · 2nd period · 📖 Book club"], ["Thursday","🏀 Game vs. North · 6 PM"], ["Friday","❄️ Snow possible · 🎉 Winter social 6 PM"] ];
+const FLAVOR_THREADS = {
+  mom: { icon:"💬 Messages", title:"Mom", msgs:["dinner at 6, don't be late 🍝"], chips:["👍 Got it","Can't wait!"], reply:"❤️" },
+  jordan: { icon:"💬 Messages", title:"Jordan", msgs:["did u do the science homework","asking for a friend (me)"], chips:["Yeah — check your notes","Barely 😅"], reply:"lifesaver 🙏" },
+  likes: { icon:"🌅 PicFeed", title:"Your post", msgs:["Your photo from Saturday got 12 likes and 2 comments. @sam.h: “🔥🔥”"], chips:[], reply:"" }
+};
+let flavorKey=null, flavorDone=false;
+function appHead(e, name, sub){ return `<div class="apphead"><button class="pbtn" data-home="1">‹ Home</button><div><div class="who">${e} ${name}</div><div class="sub">${sub}</div></div></div>`; }
+function wireHome(scope){ scope.querySelectorAll("[data-home]").forEach(b=>b.addEventListener("click",goHome)); }
+function goHome(){ if(POP_IV){ clearInterval(POP_IV); POP_IV=null; } if(S.view!=="home"){ S.view="home"; save(); } Snd.click(); render(); }
+function renderAppScreen(view){
+  if(POP_IV && view!=="games"){ clearInterval(POP_IV); POP_IV=null; }
+  $("sbClock").textContent=curDay().clock;
+  $("advanceBtn").classList.add("hidden");
+  const body=$("phoneBody");
+  if(view==="guide"){
+    body.innerHTML=appHead("📘","Field Guide","the words that matter")+
+      Object.keys(TERMS).map(w=> S.guide.includes(w)? `<div class="guideitem"><b>${esc(w)}</b> — ${esc(TERMS[w])}</div>` : `<div class="guideitem locked">🔒 <b>???</b> — not unlocked yet. Keep playing.</div>`).join("");
+  } else if(view==="music"){
+    const T=Snd.TRACKS[Snd.track];
+    body.innerHTML=appHead("🎵","Music","generated on this phone — no files, just math")+
+    `<div class="appscreen"><h3>${Snd.playing? "▶ Now playing" : "⏸ Paused"}</h3>
+     <p style="font-size:1.2rem"><strong>${esc(T.name)}</strong></p>
+     <div class="btn-row"><button class="btn secondary" id="musPrev">⏮ Prev</button><button class="btn" id="musPlay">${Snd.playing? "⏸ Pause" : "▶ Play"}</button><button class="btn secondary" id="musNext">Next ⏭</button></div>
+     ${Snd.TRACKS.map((t,i)=>`<button class="trackrow${i===Snd.track?" playing":""}" data-track="${i}"><span>${esc(t.name)}</span><span>${i===Snd.track&&Snd.playing? "🔊" : ""}</span></button>`).join("")}
+     <p class="muted">Music keeps playing while you use the other apps. The sound toggle (top of the page) mutes everything.</p></div>`;
+    $("musPlay").addEventListener("click",()=>{ Snd.ensure(); Snd.togglePlay(); render(); });
+    $("musPrev").addEventListener("click",()=>{ Snd.setTrack(Snd.track-1); render(); });
+    $("musNext").addEventListener("click",()=>{ Snd.setTrack(Snd.track+1); render(); });
+    body.querySelectorAll("[data-track]").forEach(b=>b.addEventListener("click",()=>{ Snd.ensure(); Snd.setTrack(+b.dataset.track); if(!Snd.playing) Snd.togglePlay(); render(); }));
+  } else if(view==="weather"){
+    const today=WX[Math.min(S.day,4)];
+    body.innerHTML=appHead("🌤️","Weather","your town, this week")+
+    `<div class="appscreen"><p style="font-size:2.6rem;margin:0">${today.e} ${today.hi}°</p><p><strong>${esc(today.d)}</strong> · ${esc(today.n)} · Low ${today.lo}°</p>
+     ${WX.map(w=>`<div class="wxrow"><span>${esc(w.d)}</span><span>${w.e} ${w.hi}° / ${w.lo}°</span></div>`).join("")}
+     <p class="muted">Friday's snow is the talk of the school. Plan accordingly.</p></div>`;
+  } else if(view==="calendar"){
+    body.innerHTML=appHead("🗓️","Calendar","school week")+
+    `<div class="appscreen">${CAL.map((c,i)=>`<div class="calrow${i===S.day?" today":""}"><span><strong>${esc(c[0])}</strong>${i===S.day?" · today":""}</span></div><div class="calrow${i===S.day?" today":""}" style="margin-top:-4px"><span>${esc(c[1])}</span></div>`).join("")}</div>`;
+  } else if(view==="calc"){
+    body.innerHTML=appHead("🧮","Calculator","")+
+    `<div class="appscreen"><div class="calcdisp" id="calcDisp">${esc(calcExpr)||"0"}</div>
+     <div class="calcgrid">${["C","(",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","⌫","="].map(k=>`<button data-calc="${k}">${k}</button>`).join("")}</div></div>`;
+    body.querySelectorAll("[data-calc]").forEach(b=>b.addEventListener("click",()=>{
+      const k=b.dataset.calc; Snd.click();
+      if(k==="C") calcExpr="";
+      else if(k==="⌫") calcExpr=calcExpr.slice(0,-1);
+      else if(k==="="){ try{ const safe=calcExpr.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-"); if(/^[0-9.+\-*/() ]*$/.test(safe) && safe) calcExpr=String(Math.round(eval(safe)*1e10)/1e10); }catch(e){ calcExpr="Error"; } }
+      else if(calcExpr.length<24) calcExpr+=k;
+      $("calcDisp").textContent=calcExpr||"0";
+    }));
+  } else if(view==="games"){
+    const best=+(localStorage.getItem("upstanderBubbleBest")||0);
+    body.innerHTML=appHead("🎮","Games","bubble pop — dangerously distracting")+
+    `<div class="appscreen"><p>🫧 <strong>Bubble Pop</strong> · Score: <strong id="popScore">${popScore}</strong> · Best: <strong>${Math.max(best,popScore)}</strong></p>
+     <div class="poparea" id="popArea"></div>
+     <p class="muted">Sam's high score is 41. He's played during math. Twice.</p></div>`;
+    const area=$("popArea");
+    const spawn=()=>{ if(S.view!=="games"||!document.body.contains(area)) { clearInterval(POP_IV); POP_IV=null; return; }
+      if(area.children.length>7) return;
+      const b=document.createElement("button"); b.className="bubble"; b.textContent="🫧";
+      b.style.left=(Math.random()*82)+"%"; b.style.top=(Math.random()*78)+"%"; b.style.fontSize=(1.5+Math.random()*1.4)+"rem";
+      b.addEventListener("click",()=>{ popScore++; Snd.tone(900+Math.random()*500,0,0.08,"sine",0.08); b.remove(); const ps=$("popScore"); if(ps) ps.textContent=popScore; if(popScore>best) localStorage.setItem("upstanderBubbleBest", String(popScore)); });
+      area.appendChild(b); };
+    spawn(); POP_IV=setInterval(spawn, 850);
+  } else if(view==="flavor"){
+    const F=FLAVOR_THREADS[flavorKey]||FLAVOR_THREADS.mom;
+    body.innerHTML=appHead(F.icon.split(" ")[0], F.title, "just now")+
+    `<div class="thread">${F.msgs.map(m=>`<div class="msg"><div class="from">${esc(F.title)}</div>${esc(m)}</div>`).join("")}
+     <div id="flavorMine"></div></div>
+     ${F.chips.length&&!flavorDone? `<div class="choices">${F.chips.map((c,i)=>`<button class="choice" data-chip="${i}">${esc(c)}</button>`).join("")}</div>` : ""}`;
+    body.querySelectorAll("[data-chip]").forEach(b=>b.addEventListener("click",()=>{
+      flavorDone=true; Snd.send();
+      $("flavorMine").innerHTML=`<div class="msg me"><div class="from">You</div>${esc(F.chips[+b.dataset.chip])}</div>`+(F.reply? `<div class="msg"><div class="from">${esc(F.title)}</div>${esc(F.reply)}</div>` : "");
+      b.closest(".choices").remove();
+    }));
+  }
+  wireHome(body);
+}
+$("homeBarBtn").addEventListener("click",goHome);
+$("anHome").addEventListener("click",goHome);
+$("anBack").addEventListener("click",goHome);
+$("anRecents").addEventListener("click",()=>{ if(POP_IV){ clearInterval(POP_IV); POP_IV=null; } S.view="guide"; save(); Snd.click(); render(); });
+
+/* ============ NOTIFICATIONS ============ */
+let notifTimer=null, lastFlavorAt=Date.now(), nextFlavorIn=40, awaySec=0, awayArmed=true, lastFlavorText="";
+function showNotif(n){
+  const el=$("notif");
+  el.className="notif"+(n.urgent? " urgent":"");
+  el.innerHTML=`<div class="napp">${esc(n.app)}</div><div class="ntext">${esc(n.text)}</div>`;
+  el.onclick=()=>{ hideNotif(); Snd.click(); if(n.action) n.action(); };
+  clearTimeout(notifTimer); notifTimer=setTimeout(hideNotif, 7000);
+}
+function hideNotif(){ $("notif").classList.add("hidden"); clearTimeout(notifTimer); }
+const FLAVOR = [
+  { app:"🌤️ WEATHER", text:"Cold front tonight — 28° and dropping", go:"weather" },
+  { app:"🎵 MUSIC", text:"New playlist just dropped: Study Beats Vol. 3", go:"music" },
+  { app:"🎮 GAMES", text:"Sam invited you to Bubble Pop", go:"games" },
+  { app:"💬 MESSAGES", text:"Mom: dinner at 6, don't be late 🍝", thread:"mom" },
+  { app:"💬 MESSAGES", text:"Jordan: did u do the science homework", thread:"jordan" },
+  { app:"🗓️ CALENDAR", text:"Tomorrow: science quiz, 2nd period", go:"calendar" },
+  { app:"🌅 PICFEED", text:"Your photo from Saturday got 12 likes", thread:"likes" },
+  { app:"🌤️ WEATHER", text:"Snow expected Friday ❄️", go:"weather" },
+  { app:"🎵 MUSIC", text:"Your Daily Mix just refreshed", go:"music" },
+  { app:"🗓️ CALENDAR", text:"Reminder: library books are due Friday", go:"calendar" }
+];
+function fireFlavor(){
+  let f; do { f=FLAVOR[Math.floor(Math.random()*FLAVOR.length)]; } while(f.text===lastFlavorText);
+  lastFlavorText=f.text; lastFlavorAt=Date.now(); nextFlavorIn=45+Math.random()*50;
+  showNotif({ app:f.app, text:f.text, action:()=>{ if(f.thread){ flavorKey=f.thread; flavorDone=false; S.view="flavor"; } else S.view=f.go; save(); render(); } });
+}
+function storyNotif(){
+  const sc=curScene(); if(!sc) return;
+  const appName={messages:"💬 MESSAGES", picfeed:"🌅 PICFEED", mail:"✉️ SCHOOL MAIL", photos:"📷 PHOTOS"}[appIdOf(sc)]||"💬 MESSAGES";
+  setTimeout(()=>{ if(S.view==="home" && !S.dayDone) showNotif({ app:appName, text:sc.teaser||"Something new is happening", urgent:!!sc.urgent, action:()=>{ S.view="app"; save(); render(); } }); }, 1500);
+}
+setInterval(()=>{
+  if($("screenPhone").classList.contains("hidden") || !S.startedAt || !$("screenFinish").classList.contains("hidden")) return;
+  if(S.view==="app"){ awaySec=0; awayArmed=true; }
+  else { awaySec++; if(awaySec>=180 && awayArmed){ awayArmed=false; showNotif({ app:"📘 FIELD GUIDE", text:"Hey — Casey's week is still happening. Tap the app with the red badge to get back to it.", urgent:true, action:goHome }); } }
+  if(!$("notif").classList.contains("hidden")) return;
+  if((Date.now()-lastFlavorAt)/1000 > nextFlavorIn && S.view!=="app") fireFlavor();
+}, 1000);
+window.__testHooks = { fireFlavor:()=>fireFlavor(), nudge:()=>{ awaySec=180; awayArmed=true; }, showNotif:(t)=>showNotif({app:"TEST", text:t}) };
+
 /* ============ FINISH ============ */
 function finishGame(){
   if(!S.finishedAt) S.finishedAt=Date.now();
@@ -678,7 +838,7 @@ $("sndOff").addEventListener("click",()=>setSound(false));
 $("tsStd").addEventListener("click",()=>{ S.textSize="std"; applySettings(); save(); Snd.click(); });
 $("tsLarge").addEventListener("click",()=>{ S.textSize="large"; applySettings(); save(); Snd.click(); });
 $("teamName").addEventListener("input",e=>{ S.name=e.target.value; save(); });
-$("startBtn").addEventListener("click",()=>{ if(!S.startedAt) S.startedAt=Date.now(); S.view="home"; save(); Snd.ensure(); Snd.startMusic(); show("screenPhone"); render(); });
+$("startBtn").addEventListener("click",()=>{ if(!S.startedAt) S.startedAt=Date.now(); S.view="home"; save(); Snd.ensure(); show("screenPhone"); render(); });
 $("resetBtn").addEventListener("click",()=>{ if(confirm("Start the week over? This clears all progress.")){ localStorage.removeItem(SAVE_KEY); location.reload(); } });
 // Field Guide (the word list) — built once, lives under the phone
 (function(){
