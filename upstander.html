@@ -133,6 +133,11 @@
   .brow.me{border-color:var(--accent2);font-weight:bold}
   .mailchip{display:block;width:calc(100% - 28px);margin:6px 14px;text-align:left;background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:1rem;cursor:pointer;min-height:52px}
   .mailchip.on{border-color:var(--accent2);background:#1d2b1a}
+  .ubadge{position:absolute;top:8px;right:8px;min-width:24px;height:24px;border-radius:999px;background:#3b82f6;color:#fff;font-size:.72rem;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .trow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;color:var(--ink);cursor:pointer}
+  .tdot{flex:none;width:11px;height:11px;border-radius:50%;background:#3b82f6}
+  .trow .tprev{color:var(--muted);font-size:.86rem}
+  .trow.unread .tname{font-weight:800}
   .vidframe{width:100%;height:210px;border:0;border-radius:12px;background:#000;display:block}
   .vidrow{display:flex;gap:12px;align-items:center;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;width:100%;color:var(--ink);cursor:pointer;text-align:left}
   .vidplay{flex:none;width:52px;height:52px;border-radius:12px;background:#c0392b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
@@ -527,7 +532,7 @@ const Snd = {
 const SAVE_KEY="upstanderGameV3";
 let S=null;
 function freshState(){ return { name:"", textSize:"std", sound:true, startedAt:null, finishedAt:null,
-  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null, cruel:0, fastPicks:0, choiceAt:0, phone:"ios", view:"home", locked:false, lockProgress:0 }; }
+  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null, cruel:0, fastPicks:0, choiceAt:0, phone:"ios", view:"home", locked:false, lockProgress:0, readThreads:{}, readMail:{}, mailReplies:{}, mailOpen:null }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return freshState(); const f=freshState(); const d=JSON.parse(raw); const out=Object.assign(f,d); out.flags=d.flags||{}; out.shown=d.shown||[]; out.log=d.log||[]; out.guide=d.guide||[]; return out; }catch(e){ return freshState(); } }
 S=load();
@@ -572,14 +577,15 @@ function render(){
   $("sbTrust").textContent=S.trust;
   if(S.dayDone || S.view==="home"){ renderHome(); return; }
   if(S.view==="peekPhotos"){ renderPeekPhotos(); return; }
-  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga","vidtube","vidplay"].includes(S.view)){ renderAppScreen(S.view); return; }
+  if(["guide","music","weather","games","calendar","calc","flavor","bubblepop","snake","pacman","galaga","vidtube","vidplay","threads","inbox","mailread"].includes(S.view)){ renderAppScreen(S.view); return; }
   const sc=curScene();
   $("sbClock").textContent=(sc&&sc.clock)||d.clock;
   const body=$("phoneBody");
-  let html=`<div class="apphead"><div><div class="who">${esc(sc.app)}</div><div class="sub">${esc(sc.sub)}</div></div></div><div class="thread">`;
+  let html=`<div class="apphead">${appIdOf(sc)==="messages"? '<button class="pbtn" id="threadsBtn">‹ Threads</button>' : ""}<div><div class="who">${esc(sc.app)}</div><div class="sub">${esc(sc.sub)}</div></div></div><div class="thread">`;
   html+=S.shown.map(itemHTML).join("");
   html+=`</div><div id="interact"></div>`;
   body.innerHTML=html;
+  const tb=$("threadsBtn"); if(tb) tb.addEventListener("click",()=>{ S.view="threads"; save(); Snd.click(); render(); });
   const node=curNode();
   const inter=$("interact");
   if(node && node.c){ renderChoices(inter, node); $("advanceBtn").disabled=true; $("advanceBtn").textContent="▲ Pick what you do"; }
@@ -594,7 +600,7 @@ function renderHome(){
   const badgeApp = S.dayDone? null : appIdOf(curScene());
   $("phoneBody").innerHTML=`<div class="homewrap">
     <div class="daybanner"><strong>${esc(d.day)} — ${esc(d.title)}</strong><br><span>${S.locked? "🔒 Fun apps are locked. Get back into Casey's week — a few taps of the story unlocks them." : S.dayDone? "Day complete. When you're ready, begin the next day below." : "Something is happening on your phone. Tap the app with the red badge."}</span></div>
-    <div class="apps">${APPS.map(a=>`<button class="appicon" data-app="${a.id}"><span class="ai-emoji">${a.e}</span><span class="aname">${a.n}</span>${a.id===badgeApp? '<span class="badge">1</span>' : ""}${S.locked&&FUN_APPS.includes(a.id)? '<span class="lockic">🔒</span>' : ""}</button>`).join("")}</div>
+    <div class="apps">${APPS.map(a=>`<button class="appicon" data-app="${a.id}"><span class="ai-emoji">${a.e}</span><span class="aname">${a.n}</span>${a.id===badgeApp? '<span class="badge">1</span>' : (a.id==="messages"&&unreadThreads()? '<span class="ubadge">'+unreadThreads()+'</span>' : (a.id==="mail"&&unreadMail()? '<span class="ubadge">'+unreadMail()+'</span>' : ""))}${S.locked&&FUN_APPS.includes(a.id)? '<span class="lockic">🔒</span>' : ""}</button>`).join("")}</div>
     <p class="homenote" id="homeNote"></p></div>`;
   const adv=$("advanceBtn");
   if(S.dayDone){ adv.classList.remove("hidden"); adv.disabled=false; adv.textContent = next? `▶ Begin ${next.day} — ${next.title}` : "▶ Finish the week"; }
@@ -606,6 +612,8 @@ function renderHome(){
     if(S.dayDone) return;
     if(id===badgeApp){ S.view="app"; save(); render(); }
     else if(id==="photos"){ S.view="peekPhotos"; save(); render(); }
+    else if(id==="messages"){ S.view="threads"; save(); render(); }
+    else if(id==="mail"){ S.view="inbox"; save(); render(); }
     else { const n=$("homeNote"); if(n) n.textContent=`Nothing new in ${b.textContent.trim()} right now — follow the red badge.`; }
   }));
 }
@@ -852,6 +860,34 @@ function renderAppScreen(view){
     hold("galLeft",v=>{ if(GAL) GAL.left=v; }); hold("galRight",v=>{ if(GAL) GAL.right=v; });
     $("galFire").addEventListener("click",()=>{ galFire(); });
     $("galRestart").addEventListener("click",()=>{ startGal(); }); startGal();
+  } else if(view==="threads"){
+    const sc=S.dayDone? null : curScene();
+    const storyRow = sc && appIdOf(sc)==="messages"? `<button class="trow" data-story="1"><span class="tdot" style="background:#e5484d"></span><span><span class="tname">📌 ${esc(sc.app)}</span><br><span class="tprev">Casey's week continues here — tap to jump back in</span></span></button>` : "";
+    body.innerHTML=appHead("💬","Messages","your threads")+
+    `<div class="appscreen">${storyRow}
+     ${THREAD_ORDER.map(k=>{ const t=FLAVOR_THREADS[k]; const un=!threadRead(k); return `<button class="trow ${un? "unread":""}" data-thread="${k}">${un? '<span class="tdot"></span>' : '<span style="flex:none;width:11px"></span>'}<span><span class="tname">${esc(t.title)}</span> <span class="muted">· ${THREAD_TIME[k]}</span><br><span class="tprev">${esc(t.msgs[t.msgs.length-1])}</span></span></button>`; }).join("")}
+     <p class="muted">Real phones are messy. So is this one.</p></div>`;
+    wireHome(body);
+    const sb=body.querySelector("[data-story]"); if(sb) sb.addEventListener("click",()=>{ S.view="app"; save(); Snd.click(); render(); });
+    body.querySelectorAll("[data-thread]").forEach(b=>b.addEventListener("click",()=>{ flavorKey=b.dataset.thread; flavorDone=false; S.readThreads[flavorKey]=true; S.view="flavor"; save(); Snd.click(); render(); }));
+  } else if(view==="inbox"){
+    body.innerHTML=appHead("✉️","School Mail","davinci academy")+
+    `<div class="appscreen">
+     ${MAILS.map(m=>{ const un=!mailIsRead(m); return `<button class="trow ${un? "unread":""}" data-mail="${m.id}">${un? '<span class="tdot"></span>' : '<span style="flex:none;width:11px"></span>'}<span><span class="tname">${esc(m.from)}</span> <span class="muted">· ${m.time}</span><br><strong>${esc(m.subject)}</strong><br><span class="tprev">${esc(m.body[0])}</span></span></button>`; }).join("")}
+     <p class="muted">${unreadMail()? unreadMail()+" unread" : "All caught up. A rare and beautiful sight."}</p></div>`;
+    wireHome(body);
+    body.querySelectorAll("[data-mail]").forEach(b=>b.addEventListener("click",()=>{ S.mailOpen=b.dataset.mail; S.readMail[S.mailOpen]=true; S.view="mailread"; save(); Snd.click(); render(); }));
+  } else if(view==="mailread"){
+    const m=MAILS.find(x=>x.id===S.mailOpen)||MAILS[0];
+    const replied=S.mailReplies[m.id];
+    body.innerHTML=appHead("✉️", m.from, m.time)+
+    `<div class="appscreen"><h3 style="margin:.3em 0">${esc(m.subject)}</h3>
+     ${m.body.map(p=>`<p>${esc(p)}</p>`).join("")}
+     ${replied? `<div class="sysline">You replied: “${esc(replied)}”</div>` : (m.reply? `<div class="btn-row"><button class="btn secondary" id="mailReply">↩ Reply: “${esc(m.reply)}”</button></div>` : "")}
+     <div class="btn-row"><button class="btn secondary" id="mailBack">‹ Back to inbox</button></div></div>`;
+    wireHome(body);
+    $("mailBack").addEventListener("click",()=>{ S.view="inbox"; save(); render(); });
+    const rb=$("mailReply"); if(rb) rb.addEventListener("click",()=>{ S.mailReplies[m.id]=m.reply; save(); Snd.good(); render(); });
   } else if(view==="vidtube"){
     body.innerHTML=appHead("📺","VidTube","strong bad emails, playing right in the phone")+
     `<div class="appscreen"><p class="muted" style="margin-top:0">The whole shelf is one show: <strong>Strong Bad Email</strong>, from homestarrunner.com's official YouTube channel — played right here, no leaving the phone. Same rules as the games: three minutes, then it's back to Casey's week.</p>
@@ -867,6 +903,7 @@ function renderAppScreen(view){
      <div class="btn-row"><button class="btn secondary" id="vidBack">‹ Back to the shelf</button></div></div>`;
     $("vidBack").addEventListener("click",()=>{ S.view="vidtube"; save(); render(); });
   } else if(view==="flavor"){
+    if(flavorKey && THREAD_ORDER.includes(flavorKey) && !S.readThreads[flavorKey]){ S.readThreads[flavorKey]=true; save(); }
     const F=FLAVOR_THREADS[flavorKey]||FLAVOR_THREADS.mom;
     body.innerHTML=appHead(F.icon.split(" ")[0], F.title, "just now")+
     `<div class="thread">${F.msgs.map(m=>`<div class="msg"><div class="from">${esc(F.title)}</div>${esc(m)}</div>`).join("")}
@@ -1036,6 +1073,30 @@ const SBEMAILS = [
   { n:118, t:"virus", d:"Strong Bad's Compy 386 gets a virus. 423,827 viruses found. A new record.", len:"4:09", yt:"Az49aNuYeJs" }
 ];
 let vidEp=0;
+
+
+/* ============ INBOX LIFE: threads + school mail ============ */
+const THREAD_ORDER = ["mom","dad","grandma","sam","jordan","study"];
+const THREAD_TIME = { mom:"4:12 PM", dad:"Yesterday", grandma:"Tue", sam:"3:48 PM", jordan:"2:15 PM", study:"1:03 PM" };
+const THREAD_SEED_READ = { jordan:true, sam:true };
+function threadRead(k){ return k in S.readThreads? !!S.readThreads[k] : !!THREAD_SEED_READ[k]; }
+function unreadThreads(){ return THREAD_ORDER.filter(k=>!threadRead(k)).length; }
+const MAILS = [
+  { id:"library", from:"Library", time:"8:02 AM", subject:"Your book is due back Friday", seedRead:false, reply:"I'll bring it Friday 👍",
+    body:["Hi — quick heads-up that \"The Wild Robot\" is due back this Friday.", "You can renew it at the desk if you're not finished. No fines for renewing, ever.", "— Ms. Park, Library"] },
+  { id:"office", from:"Front Office", time:"7:45 AM", subject:"Winter social — Friday 6 PM in the gym", seedRead:false,
+    body:["The winter social is this Friday, 6–8 PM in the gym.", "Tickets are $5 at lunch this week. Bring your permission slip signed — no slip, no entry, no exceptions.", "See you there."] },
+  { id:"nurse", from:"Nurse's Office", time:"Mon", subject:"Vision screening next week", seedRead:true,
+    body:["Vision screenings run next week during advisory.", "If you wear glasses or contacts, bring them that day. That's it — that's the whole email."] },
+  { id:"yearbook", from:"Yearbook Staff", time:"Mon", subject:"Retake day is Thursday", seedRead:true, reply:"Thanks!",
+    body:["Picture retakes are Thursday morning in the library.", "If you were absent on photo day, this is your one shot at the yearbook. Dress like you mean it."] },
+  { id:"cafeteria", from:"Cafeteria", time:"Sun", subject:"December lunch menu is posted", seedRead:true,
+    body:["The December menu is up on the cafeteria board.", "Friday is pizza day. It is always pizza day. Some traditions matter."] },
+  { id:"bookfair", from:"Book Fair", time:"Sun", subject:"Book fair next week — wish lists in the library", seedRead:true,
+    body:["The book fair runs all next week in the library.", "Wish-list sheets are at the front desk if you want to plan your attack in advance."] }
+];
+function mailIsRead(m){ return m.id in S.readMail? !!S.readMail[m.id] : !!m.seedRead; }
+function unreadMail(){ return MAILS.filter(m=>!mailIsRead(m)).length; }
 
 /* ============ NOTIFICATIONS ============ */
 let notifTimer=null, lastFlavorAt=Date.now(), nextFlavorIn=40, awaySec=0, awayArmed=true, lastFlavorText="";
