@@ -764,13 +764,52 @@ let POP_IV=null, popScore=0, calcExpr="";
 const WX = [ {d:"Monday",e:"⛅",hi:41,lo:29,n:"Grey and cold"}, {d:"Tuesday",e:"🌤️",hi:44,lo:30,n:"A little sun"}, {d:"Wednesday",e:"🌧️",hi:38,lo:31,n:"Rain after 6 PM"}, {d:"Thursday",e:"⛅",hi:40,lo:27,n:"Clearing up"}, {d:"Friday",e:"❄️",hi:35,lo:24,n:"Snow — about 2 inches"} ];
 const CAL = [ ["Monday","📚 Science homework due · 🏀 Practice 4 PM"], ["Tuesday","🎨 Art show entries close"], ["Wednesday","🧪 Science quiz · 2nd period · 📖 Book club"], ["Thursday","🏀 Game vs. North · 6 PM"], ["Friday","❄️ Snow possible · 🎉 Winter social 6 PM"] ];
 const FLAVOR_THREADS = {
-  mom: { icon:"💬 Messages", title:"Mom", msgs:["dinner at 6, don't be late 🍝"], chips:["👍 Got it","Can't wait!"], reply:"❤️" },
-  jordan: { icon:"💬 Messages", title:"Jordan", msgs:["did u do the science homework","asking for a friend (me)"], chips:["Yeah — check your notes","Barely 😅"], reply:"lifesaver 🙏" },
+  mom: { icon:"💬 Messages", title:"Mom", msgs:[
+    "I'm grabbing groceries after work — text me if you need anything",
+    "» gummy bears. the good kind",
+    "the good kind is doing a lot of work in that sentence",
+    "fine. ONE bag. and you're unloading the car",
+    "» deal",
+    "also your hoodie is in the dryer and dinner is at 6, don't be late 🍝"
+  ], chips:["Deal. One bag, I unload 🤝","Define 'the good kind'"], reply:"that's what I thought 😌", chips2:["Unloading in ONE trip, watch me","🫡 yes ma'am"], reply2:"one trip or don't come home (kidding. mostly)" },
+  jordan: { icon:"💬 Messages", title:"Jordan", msgs:[
+    "did u do the science homework",
+    "» the worksheet? yeah",
+    "can I copy the last two. I did the rest I swear",
+    "» you say that every time",
+    "and every time I mean it in my heart"
+  ], chips:["Fine. Last two only","Do your own homework 😤"], reply:"you're a real one. quiz thursday btw, we're both doomed", chips2:["Thursday?? since when","We ride at dawn (to study)"], reply2:"since forever. library wednesday. bring snacks" },
   likes: { icon:"🌅 PicFeed", title:"Your post", msgs:["Your photo from Saturday got 12 likes and 2 comments. @sam.h: “🔥🔥”"], chips:[], reply:"" },
-  dad: { icon:"💬 Messages", title:"Dad", msgs:["game saturday — I'm making burgers 🍔","you're on bun duty"], chips:["🍔 Say less","Bun duty accepted"], reply:"that's my kid" },
-  study: { icon:"💬 Messages", title:"Study Group 📚", msgs:["quiz moved to Thursday??","can someone confirm, asking for my GPA"], chips:["Confirmed — Thursday","We're doomed either way"], reply:"Thursday it is. study session wednesday, library" },
-  grandma: { icon:"💬 Messages", title:"Grandma", msgs:["call when you can, sweetie 💛","I made the soup you like"], chips:["Calling tonight!","❤️"], reply:"💛💛" },
-  sam: { icon:"💬 Messages", title:"Sam", msgs:["the snake leaderboard is mine and you know it 🐍"], chips:["For now 😏","Prove it"], reply:"library. lunch. tomorrow. 🐍" }
+  dad: { icon:"💬 Messages", title:"Dad", msgs:[
+    "your bike chain is fixed btw. it was, in fact, just as simple as I said",
+    "» it took you two hours",
+    "I was being THOROUGH",
+    "saturday I'm taking the truck in early, then we're fixing that fence board. you're with me",
+    "» what do I get paid",
+    "exposure"
+  ], chips:["🙄 classic","Fine. I'm in."], reply:"that's the spirit. bring the good wrench", chips2:["The good wrench is YOUR wrench","What time Saturday"], reply2:"7 AM. and yes it's my wrench. that's why it's the good one" },
+  study: { icon:"💬 Messages", title:"Study Group 📚", msgs:[
+    "Maya: quiz moved to Thursday??",
+    "Leo: since when",
+    "Maya: since Mr. H's email this morning. check your school mail for once",
+    "Priya: I made a study doc, it's actually good this time",
+    "» linking it or it didn't happen",
+    "Priya: check the group files 🙄 it's THERE"
+  ], chips:["Thursday it is","Study session Wednesday?"], reply:"Priya: wednesday, library, I bring the flashcards", chips2:["I'll bring snacks","Leo brings nothing but confidence"], reply2:"Leo: CONFIDENCE IS A SNACK" },
+  grandma: { icon:"💬 Messages", title:"Grandma", msgs:[
+    "I saw a hawk today on my walk. just sitting on the fence like he owned it",
+    "» did you get a picture",
+    "of course I got a picture. I get pictures of everything now. your mother taught me",
+    "I made the soup you like. there's a container with your name on it",
+    "call when you can, sweetie 💛"
+  ], chips:["Calling tonight!","Save my soup 🍲"], reply:"💛💛 love you", chips2:["Tell me about the hawk again","Soup first, hawk second"], reply2:"he was VERY handsome. the soup is better looking though" },
+  sam: { icon:"💬 Messages", title:"Sam", msgs:[
+    "BRO the snake leaderboard",
+    "18. EIGHTEEN. your move",
+    "» that was luck and you know it",
+    "luck doesn't keep a leaderboard. I do",
+    "library. lunch. tomorrow. loser carries the winner's tray"
+  ], chips:["You're on 🐍","Start practicing"], reply:"already warming up my thumbs", chips2:["Hope you like carrying trays","Bold talk for a silver medalist"], reply2:"see you at lunch. bring your carrying arms" }
 };
 let flavorKey=null, flavorDone=false;
 function appHead(e, name, sub){ return `<div class="apphead"><button class="pbtn" data-home="1">‹ Home</button><div><div class="who">${e} ${name}</div><div class="sub">${sub}</div></div></div>`; }
@@ -865,7 +904,7 @@ function renderAppScreen(view){
     const storyRow = sc && appIdOf(sc)==="messages"? `<button class="trow" data-story="1"><span class="tdot" style="background:#e5484d"></span><span><span class="tname">📌 ${esc(sc.app)}</span><br><span class="tprev">Casey's week continues here — tap to jump back in</span></span></button>` : "";
     body.innerHTML=appHead("💬","Messages","your threads")+
     `<div class="appscreen">${storyRow}
-     ${THREAD_ORDER.map(k=>{ const t=FLAVOR_THREADS[k]; const un=!threadRead(k); return `<button class="trow ${un? "unread":""}" data-thread="${k}">${un? '<span class="tdot"></span>' : '<span style="flex:none;width:11px"></span>'}<span><span class="tname">${esc(t.title)}</span> <span class="muted">· ${THREAD_TIME[k]}</span><br><span class="tprev">${esc(t.msgs[t.msgs.length-1])}</span></span></button>`; }).join("")}
+     ${THREAD_ORDER.map(k=>{ const t=FLAVOR_THREADS[k]; const un=!threadRead(k); return `<button class="trow ${un? "unread":""}" data-thread="${k}">${un? '<span class="tdot"></span>' : '<span style="flex:none;width:11px"></span>'}<span><span class="tname">${esc(t.title)}</span> <span class="muted">· ${THREAD_TIME[k]}</span><br><span class="tprev">${esc(t.msgs[t.msgs.length-1].startsWith("» ")? "You: "+t.msgs[t.msgs.length-1].slice(2) : t.msgs[t.msgs.length-1])}</span></span></button>`; }).join("")}
      <p class="muted">Real phones are messy. So is this one.</p></div>`;
     wireHome(body);
     const sb=body.querySelector("[data-story]"); if(sb) sb.addEventListener("click",()=>{ S.view="app"; save(); Snd.click(); render(); });
@@ -906,13 +945,18 @@ function renderAppScreen(view){
     if(flavorKey && THREAD_ORDER.includes(flavorKey) && !S.readThreads[flavorKey]){ S.readThreads[flavorKey]=true; save(); }
     const F=FLAVOR_THREADS[flavorKey]||FLAVOR_THREADS.mom;
     body.innerHTML=appHead(F.icon.split(" ")[0], F.title, "just now")+
-    `<div class="thread">${F.msgs.map(m=>`<div class="msg"><div class="from">${esc(F.title)}</div>${esc(m)}</div>`).join("")}
+    `<div class="thread">${F.msgs.map(m=> m.startsWith("» ")? `<div class="msg me"><div class="from">You</div>${esc(m.slice(2))}</div>` : `<div class="msg"><div class="from">${esc(F.title)}</div>${esc(m)}</div>`).join("")}
      <div id="flavorMine"></div></div>
      ${F.chips.length&&!flavorDone? `<div class="choices">${F.chips.map((c,i)=>`<button class="choice" data-chip="${i}">${esc(c)}</button>`).join("")}</div>` : ""}`;
     body.querySelectorAll("[data-chip]").forEach(b=>b.addEventListener("click",()=>{
       flavorDone=true; Snd.send();
-      $("flavorMine").innerHTML=`<div class="msg me"><div class="from">You</div>${esc(F.chips[+b.dataset.chip])}</div>`+(F.reply? `<div class="msg"><div class="from">${esc(F.title)}</div>${esc(F.reply)}</div>` : "");
+      $("flavorMine").innerHTML=`<div class="msg me"><div class="from">You</div>${esc(F.chips[+b.dataset.chip])}</div>`+(F.reply? `<div class="msg"><div class="from">${esc(F.title)}</div>${esc(F.reply)}</div>` : "")+(F.chips2&&F.chips2.length? `<div class="choices" style="margin-top:10px">${F.chips2.map((c,i)=>`<button class="choice" data-chip2="${i}">${esc(c)}</button>`).join("")}</div>` : "");
       b.closest(".choices").remove();
+      body.querySelectorAll("[data-chip2]").forEach(b2=>b2.addEventListener("click",()=>{
+        Snd.send();
+        $("flavorMine").insertAdjacentHTML("beforeend", `<div class="msg me"><div class="from">You</div>${esc(F.chips2[+b2.dataset.chip2])}</div>`+(F.reply2? `<div class="msg"><div class="from">${esc(F.title)}</div>${esc(F.reply2)}</div>` : ""));
+        b2.closest(".choices").remove();
+      }));
     }));
   }
   wireHome(body);
@@ -1093,7 +1137,11 @@ const MAILS = [
   { id:"cafeteria", from:"Cafeteria", time:"Sun", subject:"December lunch menu is posted", seedRead:true,
     body:["The December menu is up on the cafeteria board.", "Friday is pizza day. It is always pizza day. Some traditions matter."] },
   { id:"bookfair", from:"Book Fair", time:"Sun", subject:"Book fair next week — wish lists in the library", seedRead:true,
-    body:["The book fair runs all next week in the library.", "Wish-list sheets are at the front desk if you want to plan your attack in advance."] }
+    body:["The book fair runs all next week in the library.", "Wish-list sheets are at the front desk if you want to plan your attack in advance."] },
+  { id:"office2", from:"Front Office", time:"Last week", subject:"Lost and found clean-out Friday", seedRead:true,
+    body:["The lost and found bin gets donated on Friday.", "Current inventory includes one (1) left glove, three water bottles, and a hoodie that has been there since October. If any of it is yours, this is your moment."] },
+  { id:"library2", from:"Library", time:"Last week", subject:"New graphic novels on the front shelf", seedRead:true,
+    body:["New graphic novels just landed on the front shelf.", "First come, first served. The good ones go by Wednesday, plan accordingly."] }
 ];
 function mailIsRead(m){ return m.id in S.readMail? !!S.readMail[m.id] : !!m.seedRead; }
 function unreadMail(){ return MAILS.filter(m=>!mailIsRead(m)).length; }
