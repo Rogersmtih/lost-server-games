@@ -13,19 +13,21 @@
   *{box-sizing:border-box;}
   html{font-size:100%;}
   html.large-text{font-size:125%;}
-  body{margin:0;font-family:Verdana,Geneva,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;}
+  body{margin:0;font-family:Verdana,Geneva,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;
+    background-image:radial-gradient(ellipse at 20% -10%, #1d3358 0%, transparent 55%),radial-gradient(ellipse at 90% 110%, #14324a 0%, transparent 50%);}
   .wrap{max-width:880px;margin:0 auto;padding:18px 16px 60px;}
   header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
   .brand{font-weight:bold;font-size:1.05rem;letter-spacing:.4px;}
   .brand .lock{color:var(--gold);}
   .topbtns{display:flex;gap:8px;flex-wrap:wrap;}
   button{font-family:inherit;cursor:pointer;}
-  .btn{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 16px;font-size:1rem;min-height:48px;}
+  .btn{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 16px;font-size:1rem;min-height:48px;transition:transform .06s ease, border-color .15s ease;}
   .btn:hover,.btn:focus-visible{border-color:var(--gold);outline:none;}
+  .btn:active{transform:scale(.97);}
   .btn.primary{background:var(--gold);color:#231a00;border-color:var(--gold);font-weight:bold;}
   .btn.primary:hover,.btn.primary:focus-visible{background:#ffd97a;}
   .btn.small{min-height:44px;padding:8px 12px;font-size:.95rem;}
-  .card{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0;}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0;box-shadow:0 6px 24px rgba(0,0,0,.35);}
   h1{font-size:1.9rem;margin:.2em 0 .3em;line-height:1.25;}
   h2{font-size:1.35rem;margin:.2em 0 .4em;line-height:1.3;}
   h3{font-size:1.1rem;margin:.2em 0 .3em;}
@@ -36,23 +38,33 @@
   input[type=text]{width:100%;padding:12px;font-size:1.05rem;border-radius:10px;border:2px solid var(--line);background:#0a1120;color:var(--ink);}
   input[type=text]:focus{border-color:var(--gold);outline:none;}
   .seg{display:flex;gap:8px;flex-wrap:wrap;}
-  .seg button{flex:1;min-width:130px;}
+  .seg button{flex:1;min-width:130px;min-height:52px;padding:10px 14px;background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;font-size:1rem;}
+  .seg button:hover,.seg button:focus-visible{border-color:var(--gold);outline:none;}
   .seg button[aria-pressed="true"]{background:var(--gold);color:#231a00;border-color:var(--gold);font-weight:bold;}
   /* Map */
   .progress-line{font-weight:bold;margin:10px 0 2px;}
+  .progress-outer{background:#0a1120;border:2px solid var(--line);border-radius:999px;height:22px;overflow:hidden;margin:8px 0 4px;}
+  .progress-inner{background:linear-gradient(90deg,#2ea86a,var(--green));height:100%;width:0%;transition:width .6s ease;}
   .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px;}
-  .room-door{background:var(--panel);border:3px solid var(--line);border-radius:var(--radius);padding:18px 12px;text-align:center;width:100%;color:var(--ink);font-size:1rem;min-height:150px;}
+  .room-door{background:var(--panel);border:3px solid var(--line);border-radius:var(--radius);padding:18px 12px;text-align:center;width:100%;color:var(--ink);font-size:1rem;min-height:150px;transition:transform .12s ease, border-color .15s ease;}
   .room-door .emoji{font-size:2.4rem;display:block;margin-bottom:6px;}
   .room-door .rname{font-weight:bold;display:block;line-height:1.3;}
   .room-door .rstate{display:block;margin-top:8px;font-size:.9rem;color:var(--muted);}
+  .room-door.cracked{border-color:var(--gold);}
+  .room-door.cracked .rstate{color:var(--gold);font-weight:bold;}
   .room-door.cleared{border-color:var(--green);}
   .room-door.cleared .rstate{color:var(--green);font-weight:bold;}
-  .room-door:hover,.room-door:focus-visible{border-color:var(--gold);outline:none;}
+  .room-door:hover,.room-door:focus-visible{border-color:var(--gold);outline:none;transform:translateY(-3px);}
   /* Lock */
   .lockbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin:14px 0;}
   .lockslots{display:flex;gap:8px;}
   .slot{width:52px;height:60px;border:3px dashed var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;font-weight:bold;background:#0a1120;color:var(--gold);}
-  .slot.filled{border-style:solid;border-color:var(--green);color:var(--green);}
+  .slot.filled{border-style:solid;border-color:var(--green);color:var(--green);animation:pop .35s ease;}
+  @keyframes pop{0%{transform:scale(.6);}60%{transform:scale(1.15);}100%{transform:scale(1);}}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+  .shake{animation:shake .3s ease;}
+  @keyframes glowpulse{0%,100%{box-shadow:0 0 0 rgba(61,220,132,0);}50%{box-shadow:0 0 26px rgba(61,220,132,.55);}}
+  .glow{animation:glowpulse 1.2s ease 2;}
   /* Puzzles */
   .puzzle{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:18px;margin:14px 0;}
   .puzzle.solved{border-color:var(--green);}
@@ -69,6 +81,13 @@
   .hintbox.show{display:block;}
   .hintbox .hlabel{color:var(--blue);font-weight:bold;}
   .pnav{display:flex;justify-content:space-between;gap:10px;margin-top:6px;}
+  /* Keypad */
+  .keypad{display:grid;grid-template-columns:repeat(3,76px);gap:10px;justify-content:center;margin:14px 0;}
+  .keypad button{font-size:1.5rem;font-weight:bold;min-height:64px;border-radius:14px;background:var(--panel2);color:var(--ink);border:2px solid var(--line);}
+  .keypad button:hover,.keypad button:focus-visible{border-color:var(--gold);outline:none;}
+  .keypad button:active{transform:scale(.95);}
+  .codeentry{display:flex;gap:8px;justify-content:center;margin:10px 0;}
+  .codeentry .slot{cursor:default;}
   /* Word bank drawer */
   .drawer{display:none;background:var(--panel);border:3px solid var(--blue);border-radius:var(--radius);padding:18px;margin:14px 0;}
   .drawer.show{display:block;}
@@ -76,15 +95,20 @@
   .wb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;}
   .wb-item{background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:10px 12px;}
   .wb-item b{color:var(--gold);}
-  /* Finish */
+  /* Final door + finish */
+  .codefields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0;}
+  .codefield label{margin-top:0;}
+  .codefield input{text-align:center;font-size:1.4rem;font-weight:bold;letter-spacing:4px;}
+  .codefield input.right{border-color:var(--green);color:var(--green);}
   .passphrase{font-size:1.7rem;font-weight:bold;letter-spacing:2px;background:#0a1120;border:3px solid var(--green);border-radius:12px;padding:16px;text-align:center;color:var(--green);word-break:break-all;}
   .roomcodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0;}
   .roomcode{background:#0a1120;border:2px solid var(--line);border-radius:10px;padding:10px;text-align:center;}
   .roomcode b{display:block;font-size:1.3rem;color:var(--gold);letter-spacing:3px;}
   .hidden{display:none !important;}
   .celebrate{font-size:2.6rem;text-align:center;}
+  .logline{background:#0a1120;border-left:4px solid var(--gold);border-radius:8px;padding:12px 14px;margin:12px 0;font-style:italic;}
   footer{margin-top:34px;color:var(--muted);font-size:.9rem;text-align:center;}
-  @media (max-width:520px){ .slot{width:44px;height:52px;font-size:1.4rem;} .digit{width:72px;} }
+  @media (max-width:520px){ .slot{width:44px;height:52px;font-size:1.4rem;} .digit{width:72px;} .keypad{grid-template-columns:repeat(3,64px);} }
 </style>
 </head>
 <body>
@@ -93,6 +117,7 @@
   <header class="top">
     <div class="brand"><span class="lock">🔐</span> THE LOST SERVER</div>
     <div class="topbtns">
+      <button class="btn small" id="soundBtn" type="button" aria-pressed="true">🔊 Sound on</button>
       <button class="btn small" id="wbToggle" type="button">📖 Word Bank</button>
       <button class="btn small" id="homeBtn" type="button">🗺 Map</button>
     </div>
@@ -113,17 +138,11 @@
       <div class="celebrate" aria-hidden="true">🔐</div>
       <h1>The Lost Server</h1>
       <p class="story">You've been locked inside a digital archive. Somewhere in this building is the school's lost server — and the only way out is through <b>5 rooms</b>.</p>
-      <p class="story">Each room has <b>4 puzzles</b>. Every puzzle answer is a single digit, 0–9. Solve all 4 puzzles in a room to crack its 4-digit code. Crack all 5 rooms and the codes combine into the <b>final passphrase</b> that opens the archive.</p>
-      <p class="story">There is <b>no timer</b> and <b>no penalty for wrong answers</b> — take your time, re-read puzzles, use the Word Bank, and tap a Hint whenever you want one. Your progress saves on this device as you go.</p>
+      <p class="story">Each room has <b>4 puzzles</b>. Every puzzle answer is a single digit, 0–9. Solve all 4 puzzles in a room to reveal its 4-digit code — then punch the code into the door keypad to unlock the room. Unlock all 5 rooms and use the codes at the <b>final door</b> to build the passphrase and escape.</p>
+      <p class="story">There is <b>no timer</b> and <b>no penalty for wrong answers</b> — take your time, re-read puzzles, use the Word Bank, and tap a Hint whenever you want one. Keep a pencil and scratch paper handy: you'll want to write each room code down. Your progress saves on this device as you go.</p>
 
-      <label for="teamName">Team name (or just your name)</label>
-      <input type="text" id="teamName" autocomplete="off" placeholder="Example: The Keyboard Crew">
-
-      <h3 style="margin-top:20px;">Playing with a team? Try these jobs — swap jobs each room:</h3>
-      <p>🔎 <b>Reader</b> — reads each puzzle out loud, slowly.<br>
-         ✏️ <b>Recorder</b> — writes the team's answers on scratch paper.<br>
-         🧩 <b>Solver</b> — works out each puzzle with the team.<br>
-         ✅ <b>Checker</b> — re-reads the puzzle and checks the answer before it's entered.</p>
+      <label for="teamName">Your name</label>
+      <input type="text" id="teamName" autocomplete="off" placeholder="Type your name">
 
       <label>Text size</label>
       <div class="seg" role="group" aria-label="Text size">
@@ -137,6 +156,12 @@
         <button type="button" id="pvOne" aria-pressed="false">One puzzle at a time</button>
       </div>
 
+      <label>Sound</label>
+      <div class="seg" role="group" aria-label="Sound">
+        <button type="button" id="sndOn" aria-pressed="true">🔊 Music &amp; sounds on</button>
+        <button type="button" id="sndOff" aria-pressed="false">🔇 Quiet</button>
+      </div>
+
       <p style="margin-top:22px;"><button class="btn primary" id="startBtn" type="button" style="width:100%;font-size:1.15rem;">▶ Start the game</button></p>
       <p class="muted" id="resumeNote"></p>
     </div>
@@ -146,12 +171,13 @@
   <main id="screenMap" class="hidden">
     <h1>🗺 The Archive Map</h1>
     <p class="progress-line" id="mapProgress" aria-live="polite"></p>
+    <div class="progress-outer" aria-hidden="true"><div class="progress-inner" id="progressBar"></div></div>
     <p class="muted">Pick a room to enter. You can do the rooms in any order, and leave a room and come back — your solved puzzles stay solved.</p>
     <div class="rooms" id="roomDoors"></div>
     <div class="card hidden" id="allClearCard">
-      <h2>🏆 All 5 rooms cleared!</h2>
-      <p>Your team has every room code. Go to the final door to build the passphrase and escape.</p>
-      <p><button class="btn primary" id="toFinishBtn" type="button">🚪 Go to the final door</button></p>
+      <h2>🏆 All 5 rooms unlocked!</h2>
+      <p>You have every room code. Head to the final door and enter your codes to build the passphrase.</p>
+      <p><button class="btn primary" id="toFinalBtn" type="button">🚪 Go to the final door</button></p>
     </div>
   </main>
 
@@ -170,11 +196,31 @@
       <button class="btn" id="prevPuzzle" type="button">← Previous puzzle</button>
       <button class="btn" id="nextPuzzle" type="button">Next puzzle →</button>
     </div>
+    <div class="card hidden" id="keypadCard">
+      <h2>🔢 Enter the room code</h2>
+      <p>You cracked the code — the lock shows <b id="keypadCode"></b>. Now punch it into the keypad to unlock the door. (This is why scratch paper helps: the code is also waiting for you at the final door.)</p>
+      <div class="codeentry" id="codeEntry" aria-label="Code you have entered"></div>
+      <div class="keypad" id="keypad" role="group" aria-label="Number keypad"></div>
+      <div class="feedback" id="keypadFb" aria-live="polite"></div>
+      <p><button class="btn" id="keypadClear" type="button">Clear</button>
+      <button class="btn primary" id="keypadGo" type="button">🔓 Unlock the door</button></p>
+    </div>
     <div class="card hidden" id="roomClearCard">
-      <h2>🎉 Room cleared!</h2>
+      <h2>🎉 Room unlocked!</h2>
+      <div class="logline" id="roomLog"></div>
       <p id="roomClearText"></p>
       <p><button class="btn primary" id="roomClearMapBtn" type="button">🗺 Back to the map</button></p>
     </div>
+  </main>
+
+  <!-- FINAL DOOR -->
+  <main id="screenFinal" class="hidden">
+    <p><button class="btn small" id="finalBackBtn" type="button">← Back to the map</button></p>
+    <h1>🚪 The Final Door</h1>
+    <p class="story">Five locks, one passphrase. Type each room's code into its box — from your scratch paper, or check the map: every unlocked room shows its code. Get all five right and the archive opens.</p>
+    <div class="codefields" id="finalFields"></div>
+    <div class="feedback" id="finalFb" aria-live="polite"></div>
+    <p><button class="btn primary" id="finalGo" type="button" style="font-size:1.1rem;">🔓 Build the passphrase</button></p>
   </main>
 
   <!-- FINISH SCREEN -->
@@ -183,11 +229,11 @@
       <div class="celebrate" aria-hidden="true">🎉🔓🎉</div>
       <h1 style="text-align:center;">YOU ESCAPED!</h1>
       <p class="story" style="text-align:center;" id="finishTeam"></p>
-      <p style="text-align:center;">Your team cracked all 5 rooms and found the lost server. Here are your room codes:</p>
+      <p style="text-align:center;">You cracked all 5 rooms, unlocked every door, and found the lost server. Here are your room codes:</p>
       <div class="roomcodes" id="finishCodes"></div>
       <p style="text-align:center;"><b>The final passphrase:</b></p>
       <div class="passphrase" id="finishPass"></div>
-      <p style="margin-top:18px;">📸 <b>Finish step:</b> take a screenshot of this whole screen and upload it to the Canvas assignment — that's how your teacher knows your team escaped.</p>
+      <p style="margin-top:18px;">📸 <b>Finish step:</b> take a screenshot of this whole screen and upload it to the Canvas assignment — that's how your teacher knows you escaped.</p>
       <p class="muted" id="finishStats"></p>
       <p><button class="btn" id="playAgainBtn" type="button">↺ Start over (clears this device)</button></p>
     </div>
@@ -201,6 +247,7 @@
 const ROOMS = [
  { id:"hardware", emoji:"🖥", name:"Room 1: Hardware Heist", code:"5364",
    story:"The archive's hardware vault. Wires, chips and circuit boards everywhere — and a locked door that wants a 4-digit code.",
+   log:"Archive Log #1: “The night the server vanished, the hardware vault was sealed first. Whoever locked it knew these machines by heart.”",
    puzzles:[
     { title:"Puzzle 1 — CPU Brain Teaser", text:"Take the number of letters in the acronym for the Central Processing Unit. Take the number of letters in the word GRAPHICS. Subtract the smaller number from the larger.", answer:5,
       hints:["You need two counts: the acronym for Central Processing Unit, and the word GRAPHICS.","The acronym is CPU — 3 letters. GRAPHICS has 8 letters. Now subtract the smaller number from the larger: 8 − 3."] },
@@ -213,6 +260,7 @@ const ROOMS = [
    ]},
  { id:"spreadsheet", emoji:"📊", name:"Room 2: Spreadsheet Safe", code:"3727",
    story:"A giant spreadsheet safe blocks the hallway. Its keypad is made of cells, rows and columns — it wants a 4-digit code.",
+   log:"Archive Log #2: “Every number in this building passes through a spreadsheet. The safe was built by someone who trusted formulas more than keys.”",
    puzzles:[
     { title:"Puzzle 1 — Formula Finder", text:"Think of the function name used specifically to add numbers together in Google Sheets. Count its letters.", answer:3,
       hints:["The adding function starts with the letter S. You have seen it in class: =___(B2:B5).","The function is SUM. Count its letters."] },
@@ -225,6 +273,7 @@ const ROOMS = [
    ]},
  { id:"misinfo", emoji:"🔍", name:"Room 3: Misinformation Maze", code:"4185",
    story:"This room is full of fake headlines shouting for your attention. Stay sharp, check the facts, and find the 4-digit code.",
+   log:"Archive Log #3: “A hundred fake headlines were pasted over the maze walls. The way out is to check everything — twice.”",
    puzzles:[
     { title:"Puzzle 1 — The Method", text:"How many steps are in the SIFT method?", answer:4,
       hints:["SIFT is a method with a step for each thing you do: Stop… Investigate… Find… Trace…","Count the steps: Stop (1), Investigate (2), Find better coverage (3), Trace (4)."] },
@@ -237,6 +286,7 @@ const ROOMS = [
    ]},
  { id:"citizenship", emoji:"🏛", name:"Room 4: Citizenship Challenge", code:"9428",
    story:"The citizenship hall. Posters about being safe, kind and smart online cover the walls — and the door wants a 4-digit code.",
+   log:"Archive Log #4: “Be safe. Be kind. Be smart. This hall keeps its door for people who look out for each other.”",
    puzzles:[
     { title:"Puzzle 1 — The Hero", text:"What do we call someone who sees cyberbullying and actively decides to help instead of just watching? Count the letters in this term.", answer:9,
       hints:["It's the opposite of a bystander — someone who stands up for the person being hurt. The word starts with U.","The word is UPSTANDER. Count its letters."] },
@@ -249,6 +299,7 @@ const ROOMS = [
    ]},
  { id:"ai", emoji:"🤖", name:"Room 5: AI Anomaly", code:"2798",
    story:"The last room hums with machines that learn. Solve these final 4 puzzles to crack the last code and reach the final door.",
+   log:"Archive Log #5: “The machines in this room learned by studying examples — millions of them. They were waiting for someone who understood how.”",
    puzzles:[
     { title:"Puzzle 1 — AI Basics", text:"AI stands for Artificial Intelligence. How many words is that?", answer:2,
       hints:["Count the words in the full name: Artificial … Intelligence …","Artificial (1) Intelligence (2) — the full name has 2 words."] },
@@ -270,12 +321,12 @@ const WORD_BANK = [
  ["Formula","Anything typed into a cell that starts with = and does a calculation."],
  ["Spreadsheet","A grid of rows and columns used to organise and calculate numbers."],
  ["Cell","One box in a spreadsheet, where a row and a column meet."],
- ["SIFT","A 4-step method for checking information online: Stop, Investigate the source, Find better coverage, Trace claims to the original context."],
+ ["SIFT","A step-by-step method for checking information online: Stop, Investigate the source, Find better coverage, Trace claims to the original context."],
  ["Coverage","Other trusted sources reporting the same story."],
  ["Trace","To follow a claim, quote or video back to where it first came from."],
  ["Upstander","Someone who sees bullying or cruelty and takes a safe action to help."],
  ["Bystander","Someone who sees something happen and stays out of it."],
- ["Two-Factor Authentication (2FA)","A login that needs two proofs it's you — like a password plus a code sent to your phone."],
+ ["Two-Factor Authentication","A login that needs two proofs it's you — like a password plus a code sent to your phone."],
  ["Phishing","A scam using fake emails or messages to steal passwords or information."],
  ["Artificial Intelligence (AI)","Computer systems that learn from data and make decisions or predictions."],
  ["Machine Learning","How AI improves by studying lots of examples (data)."],
@@ -284,74 +335,140 @@ const WORD_BANK = [
 ];
 const PASSPHRASE = ROOMS.map(r=>r.code).join("-");
 
+/* ============ SOUND (all generated in the browser — no audio files) ============ */
+const Snd = {
+  ctx:null, musicOn:false, step:0, timer:null,
+  ensure(){ if(!this.ctx){ try{ this.ctx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(this.ctx && this.ctx.state==="suspended") this.ctx.resume(); },
+  tone(freq, t, dur, type, vol, when){
+    if(!S.sound || !this.ctx) return;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type||"triangle"; o.frequency.value = freq;
+    const start = this.ctx.currentTime + (when||0);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.exponentialRampToValueAtTime(vol, start + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(start); o.stop(start + dur + 0.05);
+  },
+  click(){ this.ensure(); this.tone(620, 0, 0.07, "square", 0.03); },
+  good(){ this.ensure(); this.tone(659, 0, 0.12, "triangle", 0.08); this.tone(880, 0, 0.2, "triangle", 0.08, 0.09); },
+  bad(){ this.ensure(); this.tone(170, 0, 0.18, "sine", 0.06); },
+  unlock(){ this.ensure(); [523,659,784,1047].forEach((f,i)=>this.tone(f, 0, 0.22, "triangle", 0.09, i*0.1)); },
+  fanfare(){ this.ensure(); [523,659,784,1047,784,1047,1319].forEach((f,i)=>this.tone(f, 0, 0.3, "triangle", 0.1, i*0.13)); [262,330,392].forEach(f=>this.tone(f, 0, 1.4, "sine", 0.05, 0.85)); },
+  // Music: a slow, mysterious 16-step loop (A minor) — bass + sparse melody + soft pad
+  MEL:[0,440,0,523, 0,659,0,523, 0,587,0,440, 0,392,0,330],
+  BASS:[110,0,0,0, 87,0,0,0, 98,0,0,0, 110,0,0,0],
+  startMusic(){
+    this.ensure(); if(!this.ctx || this.musicOn) return;
+    this.musicOn = true; this.step = 0;
+    const tick = () => {
+      if(!this.musicOn) return;
+      if(S.sound){
+        const i = this.step % 16;
+        if(this.MEL[i]) this.tone(this.MEL[i], 0, 0.42, "triangle", 0.045);
+        if(this.BASS[i]) this.tone(this.BASS[i], 0, 0.8, "sine", 0.07);
+        if(i===0) [220,262,330].forEach(f=>this.tone(f, 0, 3.4, "sine", 0.016));
+      }
+      this.step++;
+    };
+    tick();
+    this.timer = setInterval(tick, 430);
+  },
+  stopMusic(){ this.musicOn = false; if(this.timer) clearInterval(this.timer); this.timer = null; }
+};
+
 /* ============ STATE ============ */
-const SAVE_KEY = "lostServerGameV1";
-let S = { team:"", largeText:false, oneAtATime:false, solved:{}, hintsUsed:0, startedAt:null, currentRoom:null, currentPuzzle:0 };
-ROOMS.forEach(r=>{ S.solved[r.id]=[false,false,false,false]; });
+const SAVE_KEY = "lostServerGameV2";
+let S = { name:"", largeText:false, oneAtATime:false, sound:true, solved:{}, unlocked:{}, hintStage:{}, hintsUsed:0, startedAt:null, finishedAt:null, currentRoom:null, currentPuzzle:0 };
+function freshMaps(){ const s={},u={},h={}; ROOMS.forEach(r=>{ s[r.id]=[false,false,false,false]; u[r.id]=false; h[r.id]=[0,0,0,0]; }); return {s,u,h}; }
+{ const f = freshMaps(); S.solved=f.s; S.unlocked=f.u; S.hintStage=f.h; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
-function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(raw){ const d=JSON.parse(raw); if(d && d.solved) S=Object.assign(S,d); } }catch(e){} }
+function load(){
+  try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return; const d=JSON.parse(raw); if(!d) return;
+    S = Object.assign(S, d);
+    const f = freshMaps();
+    ROOMS.forEach(r=>{
+      if(!Array.isArray(S.solved[r.id]) || S.solved[r.id].length!==4) S.solved[r.id]=f.s[r.id];
+      if(typeof S.unlocked[r.id]!=="boolean") S.unlocked[r.id]=false;
+      if(!Array.isArray(S.hintStage[r.id]) || S.hintStage[r.id].length!==4) S.hintStage[r.id]=f.h[r.id];
+    });
+  }catch(e){}
+}
 function roomSolvedCount(rid){ return S.solved[rid].filter(Boolean).length; }
-function roomCleared(rid){ return roomSolvedCount(rid)===4; }
+function roomCracked(rid){ return roomSolvedCount(rid)===4; }
+function roomCleared(rid){ return !!S.unlocked[rid]; }
 function allCleared(){ return ROOMS.every(r=>roomCleared(r.id)); }
 
 /* ============ HELPERS ============ */
 const $ = id => document.getElementById(id);
 function showScreen(name){
-  ["screenStart","screenMap","screenRoom","screenFinish"].forEach(s=>$(s).classList.add("hidden"));
+  ["screenStart","screenMap","screenRoom","screenFinal","screenFinish"].forEach(s=>$(s).classList.add("hidden"));
   $(name).classList.remove("hidden");
   window.scrollTo(0,0);
 }
-function teamLine(){
-  $("teamLine").textContent = S.team ? ("🎮 Team: " + S.team) : "";
-}
-function applyTextSize(){
+function teamLine(){ $("teamLine").textContent = S.name ? ("🎮 Player: " + S.name) : ""; }
+function applySettings(){
   document.documentElement.classList.toggle("large-text", !!S.largeText);
   $("tsStd").setAttribute("aria-pressed", String(!S.largeText));
   $("tsLarge").setAttribute("aria-pressed", String(!!S.largeText));
   $("pvAll").setAttribute("aria-pressed", String(!S.oneAtATime));
   $("pvOne").setAttribute("aria-pressed", String(!!S.oneAtATime));
+  $("sndOn").setAttribute("aria-pressed", String(!!S.sound));
+  $("sndOff").setAttribute("aria-pressed", String(!S.sound));
+  $("soundBtn").textContent = S.sound ? "🔊 Sound on" : "🔇 Sound off";
+  $("soundBtn").setAttribute("aria-pressed", String(!!S.sound));
+}
+function setSound(on){
+  S.sound = on; applySettings(); save();
+  if(on){ Snd.ensure(); Snd.click(); if(S.startedAt) Snd.startMusic(); }
+  else Snd.stopMusic();
 }
 
 /* ============ WORD BANK ============ */
-function buildWordBank(){
-  $("wbGrid").innerHTML = WORD_BANK.map(([w,d])=>`<div class="wb-item"><b>${w}</b> — ${d}</div>`).join("");
-}
-$("wbToggle").addEventListener("click", ()=>{ $("wordBank").classList.toggle("show"); });
-$("wbClose").addEventListener("click", ()=>{ $("wordBank").classList.remove("show"); });
+function buildWordBank(){ $("wbGrid").innerHTML = WORD_BANK.map(([w,d])=>`<div class="wb-item"><b>${w}</b> — ${d}</div>`).join(""); }
+$("wbToggle").addEventListener("click", ()=>{ Snd.click(); $("wordBank").classList.toggle("show"); });
+$("wbClose").addEventListener("click", ()=>{ Snd.click(); $("wordBank").classList.remove("show"); });
 
 /* ============ START ============ */
-$("tsStd").addEventListener("click", ()=>{ S.largeText=false; applyTextSize(); save(); });
-$("tsLarge").addEventListener("click", ()=>{ S.largeText=true; applyTextSize(); save(); });
-$("pvAll").addEventListener("click", ()=>{ S.oneAtATime=false; applyTextSize(); save(); });
-$("pvOne").addEventListener("click", ()=>{ S.oneAtATime=true; applyTextSize(); save(); });
-$("teamName").addEventListener("input", e=>{ S.team=e.target.value; teamLine(); save(); });
+$("tsStd").addEventListener("click", ()=>{ S.largeText=false; applySettings(); save(); Snd.click(); });
+$("tsLarge").addEventListener("click", ()=>{ S.largeText=true; applySettings(); save(); Snd.click(); });
+$("pvAll").addEventListener("click", ()=>{ S.oneAtATime=false; applySettings(); save(); Snd.click(); });
+$("pvOne").addEventListener("click", ()=>{ S.oneAtATime=true; applySettings(); save(); Snd.click(); });
+$("sndOn").addEventListener("click", ()=>setSound(true));
+$("sndOff").addEventListener("click", ()=>setSound(false));
+$("soundBtn").addEventListener("click", ()=>setSound(!S.sound));
+$("teamName").addEventListener("input", e=>{ S.name=e.target.value; teamLine(); save(); });
 $("startBtn").addEventListener("click", ()=>{
   if(!S.startedAt) S.startedAt = Date.now();
-  save(); renderMap(); showScreen("screenMap");
+  save(); Snd.ensure(); Snd.good(); if(S.sound) Snd.startMusic();
+  renderMap(); showScreen("screenMap");
 });
-$("homeBtn").addEventListener("click", ()=>{ if(S.startedAt){ renderMap(); showScreen("screenMap"); } else { showScreen("screenStart"); } });
+$("homeBtn").addEventListener("click", ()=>{ Snd.click(); if(S.startedAt){ renderMap(); showScreen("screenMap"); } else showScreen("screenStart"); });
 
 /* ============ MAP ============ */
 function renderMap(){
   teamLine();
   const cleared = ROOMS.filter(r=>roomCleared(r.id)).length;
-  $("mapProgress").textContent = `Rooms cleared: ${cleared} of 5`;
+  $("mapProgress").textContent = `Rooms unlocked: ${cleared} of 5`;
+  $("progressBar").style.width = (cleared/5*100) + "%";
   $("roomDoors").innerHTML = ROOMS.map(r=>{
-    const done = roomCleared(r.id), n = roomSolvedCount(r.id);
-    const state = done ? `✅ Cleared — code ${r.code}` : (n>0 ? `▶ In progress — ${n} of 4 puzzles solved` : "🔒 Locked — tap to enter");
-    return `<button type="button" class="room-door ${done?"cleared":""}" data-room="${r.id}">
+    const done = roomCleared(r.id), cracked = roomCracked(r.id), n = roomSolvedCount(r.id);
+    const state = done ? `✅ Unlocked — code ${r.code}` : cracked ? "🟡 Code cracked — punch it into the keypad" : (n>0 ? `▶ In progress — ${n} of 4 puzzles solved` : "▶ Tap to enter");
+    const cls = done ? "cleared" : cracked ? "cracked" : "";
+    return `<button type="button" class="room-door ${cls}" data-room="${r.id}">
       <span class="emoji" aria-hidden="true">${r.emoji}</span>
       <span class="rname">${r.name}</span>
       <span class="rstate">${state}</span></button>`;
   }).join("");
-  document.querySelectorAll(".room-door").forEach(b=>b.addEventListener("click", ()=>openRoom(b.dataset.room)));
+  document.querySelectorAll(".room-door").forEach(b=>b.addEventListener("click", ()=>{ Snd.click(); openRoom(b.dataset.room); }));
   $("allClearCard").classList.toggle("hidden", !allCleared());
 }
-$("toFinishBtn").addEventListener("click", renderFinish);
+$("toFinalBtn").addEventListener("click", ()=>{ Snd.good(); renderFinal(); showScreen("screenFinal"); });
 
 /* ============ ROOM ============ */
+let keypadEntry = "";
 function openRoom(rid){
-  S.currentRoom = rid; S.currentPuzzle = 0; save();
+  S.currentRoom = rid; S.currentPuzzle = 0; keypadEntry = ""; save();
   const room = ROOMS.find(r=>r.id===rid);
   $("roomTitle").textContent = room.emoji + " " + room.name;
   $("roomStory").textContent = room.story;
@@ -360,16 +477,15 @@ function openRoom(rid){
 }
 function renderRoom(){
   const room = ROOMS.find(r=>r.id===S.currentRoom);
-  // lock slots
   $("lockSlots").innerHTML = room.puzzles.map((p,i)=>{
     const solved = S.solved[room.id][i];
     return `<div class="slot ${solved?"filled":""}" aria-label="Code digit ${i+1}${solved?": "+p.answer:" not solved yet"}">${solved?p.answer:"?"}</div>`;
   }).join("");
-  $("lockState").textContent = roomCleared(room.id) ? "🔓 CODE CRACKED: " + room.code : "";
-  // puzzles
+  $("lockState").textContent = roomCleared(room.id) ? "🔓 UNLOCKED: " + room.code : roomCracked(room.id) ? "CODE CRACKED: " + room.code : "";
   $("puzzleList").innerHTML = room.puzzles.map((p,i)=>{
     const solved = S.solved[room.id][i];
     const showThis = !S.oneAtATime || i===S.currentPuzzle;
+    const stage = S.hintStage[room.id][i];
     return `<section class="puzzle ${solved?"solved":""}" data-puzzle="${i}" ${showThis?"":"hidden"}>
       <div class="ptitle">${p.title} <span class="muted">— digit ${i+1} of the room code</span></div>
       <p class="ptext">${p.text}</p>
@@ -379,8 +495,8 @@ function renderRoom(){
         <button type="button" class="btn primary" data-check="${i}" ${solved?"disabled":""}>${solved?"✅ Solved":"Check my answer"}</button>
         <button type="button" class="btn" data-hint="${i}">💡 Hint</button>
       </div>
-      <div class="feedback" id="fb-${i}" aria-live="polite">${solved?"<span class='good'>✅ That's right — digit "+p.answer+" is in the lock.</span>":""}</div>
-      <div class="hintbox" id="hint-${i}"></div>
+      <div class="feedback ${solved?"good":""}" id="fb-${i}" aria-live="polite">${solved?"✅ That's right — digit "+p.answer+" is in the lock.":""}</div>
+      <div class="hintbox ${stage>0?"show":""}" id="hint-${i}">${stage>0?`<span class="hlabel">Hint ${stage}:</span> ${p.hints[stage-1]}${stage===1?'<br><span class="muted">Tap Hint again for a bigger hint.</span>':''}`:""}</div>
     </section>`;
   }).join("");
   document.querySelectorAll("[data-check]").forEach(b=>b.addEventListener("click", ()=>checkAnswer(room, +b.dataset.check)));
@@ -391,47 +507,114 @@ function renderRoom(){
   $("oneNav").classList.toggle("hidden", !S.oneAtATime);
   $("prevPuzzle").disabled = S.currentPuzzle===0;
   $("nextPuzzle").disabled = S.currentPuzzle===3;
-  const cleared = roomCleared(room.id);
+  // keypad / clear cards
+  const cracked = roomCracked(room.id), cleared = roomCleared(room.id);
+  $("keypadCard").classList.toggle("hidden", !(cracked && !cleared));
+  if(cracked && !cleared){ $("keypadCode").textContent = room.code; renderKeypadEntry(); $("keypadFb").textContent=""; }
   $("roomClearCard").classList.toggle("hidden", !cleared);
-  if(cleared) $("roomClearText").textContent = `Your team cracked the ${room.name} code: ${room.code}. Write it on your scratch paper — you'll need it at the final door.`;
+  if(cleared){
+    $("roomLog").textContent = room.log;
+    $("roomClearText").textContent = `You unlocked ${room.name} with the code ${room.code}. It's written on the map now, too — and you'll enter it once more at the final door.`;
+  }
 }
 function checkAnswer(room, i){
   const inp = $("digit-"+i), fb = $("fb-"+i), p = room.puzzles[i];
   const v = (inp.value||"").trim();
-  if(v==="" || !/^[0-9]$/.test(v)){ fb.innerHTML = "<span class='try'>Type one digit (0–9) in the box first, then check.</span>"; inp.focus(); return; }
+  if(v==="" || !/^[0-9]$/.test(v)){ fb.textContent = "Type one digit (0–9) in the box first, then check."; fb.className = "feedback try"; inp.focus(); return; }
   if(+v === p.answer){
     S.solved[room.id][i] = true; save();
+    Snd.good();
     renderRoom();
-    const nb = $("digit-"+i); if(nb) nb.focus();
   } else {
-    fb.innerHTML = "<span class='try'>Not quite — that's okay! Re-read the puzzle slowly, check the Word Bank, or tap Hint, then try again.</span>";
+    Snd.bad();
+    fb.textContent = "Not quite — that's okay! Re-read the puzzle slowly, check the Word Bank, or tap Hint, then try again.";
+    fb.className = "feedback try";
+    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
     inp.select();
   }
 }
 function showHint(room, i){
-  const box = $("hint-"+i), p = room.puzzles[i];
-  const stage = box.dataset.stage ? +box.dataset.stage : 0;
-  if(stage >= 2){ box.innerHTML = `<span class="hlabel">Hint 2:</span> ${p.hints[1]}`; return; }
-  const next = stage + 1;
-  box.dataset.stage = next;
-  box.classList.add("show");
-  box.innerHTML = `<span class="hlabel">Hint ${next}:</span> ${p.hints[next-1]}${next===1 ? '<br><span class="muted">Tap Hint again for a bigger hint.</span>' : ''}`;
+  const stage = S.hintStage[room.id][i];
   if(stage===0) S.hintsUsed++;
-  save();
+  if(stage < 2) S.hintStage[room.id][i] = stage + 1;
+  save(); Snd.click();
+  renderRoom();
 }
-$("prevPuzzle").addEventListener("click", ()=>{ if(S.currentPuzzle>0){ S.currentPuzzle--; save(); renderRoom(); } });
-$("nextPuzzle").addEventListener("click", ()=>{ if(S.currentPuzzle<3){ S.currentPuzzle++; save(); renderRoom(); } });
-$("backToMap").addEventListener("click", ()=>{ renderMap(); showScreen("screenMap"); });
-$("roomClearMapBtn").addEventListener("click", ()=>{ renderMap(); showScreen("screenMap"); });
+$("prevPuzzle").addEventListener("click", ()=>{ if(S.currentPuzzle>0){ S.currentPuzzle--; save(); Snd.click(); renderRoom(); } });
+$("nextPuzzle").addEventListener("click", ()=>{ if(S.currentPuzzle<3){ S.currentPuzzle++; save(); Snd.click(); renderRoom(); } });
+$("backToMap").addEventListener("click", ()=>{ Snd.click(); renderMap(); showScreen("screenMap"); });
+$("roomClearMapBtn").addEventListener("click", ()=>{ Snd.click(); renderMap(); showScreen("screenMap"); });
+
+/* --- keypad --- */
+function renderKeypadEntry(){
+  const room = ROOMS.find(r=>r.id===S.currentRoom);
+  $("codeEntry").innerHTML = [0,1,2,3].map(k=>`<div class="slot ${keypadEntry.length>k?"filled":""}">${keypadEntry.length>k?keypadEntry[k]:"?"}</div>`).join("");
+  $("keypad").innerHTML = [1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(d=> d==="" ? "<span></span>" : `<button type="button" data-key="${d}">${d}</button>`).join("");
+  document.querySelectorAll("[data-key]").forEach(b=>b.addEventListener("click", ()=>{
+    const k = b.dataset.key;
+    if(k==="⌫") keypadEntry = keypadEntry.slice(0,-1);
+    else if(keypadEntry.length<4) keypadEntry += k;
+    Snd.click(); renderKeypadEntry();
+  }));
+}
+$("keypadClear").addEventListener("click", ()=>{ keypadEntry=""; Snd.click(); renderKeypadEntry(); });
+$("keypadGo").addEventListener("click", ()=>{
+  const room = ROOMS.find(r=>r.id===S.currentRoom), fb = $("keypadFb");
+  if(keypadEntry.length<4){ fb.textContent = "Punch in all 4 digits first."; fb.className="feedback try"; return; }
+  if(keypadEntry === room.code){
+    S.unlocked[room.id] = true; save();
+    Snd.unlock();
+    renderRoom();
+    $("roomClearCard").classList.add("glow");
+  } else {
+    Snd.bad();
+    fb.textContent = "The door stays shut — that code doesn't match the lock above. Check the 4 digits in the lock and try again.";
+    fb.className = "feedback try";
+    $("codeEntry").classList.remove("shake"); void $("codeEntry").offsetWidth; $("codeEntry").classList.add("shake");
+    keypadEntry = ""; renderKeypadEntry();
+  }
+});
+
+/* ============ FINAL DOOR ============ */
+function renderFinal(){
+  $("finalFields").innerHTML = ROOMS.map(r=>`
+    <div class="codefield">
+      <label for="fin-${r.id}">${r.emoji} ${r.name}</label>
+      <input type="text" id="fin-${r.id}" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="····" aria-label="Code for ${r.name}">
+    </div>`).join("");
+  $("finalFb").textContent = "";
+}
+$("finalBackBtn").addEventListener("click", ()=>{ Snd.click(); renderMap(); showScreen("screenMap"); });
+$("finalGo").addEventListener("click", ()=>{
+  const fb = $("finalFb");
+  let firstWrong = null;
+  ROOMS.forEach(r=>{
+    const inp = $("fin-"+r.id), v = (inp.value||"").trim();
+    const right = v === r.code;
+    inp.classList.toggle("right", right);
+    if(!right && !firstWrong) firstWrong = r;
+  });
+  if(firstWrong){
+    Snd.bad();
+    fb.textContent = `Not yet — the ${firstWrong.name} code isn't right. It's on the map, on that room's door. Check it and try again.`;
+    fb.className = "feedback try";
+    $("fin-"+firstWrong.id).focus();
+    return;
+  }
+  if(!S.finishedAt) S.finishedAt = Date.now();
+  save();
+  Snd.fanfare();
+  renderFinish();
+});
 
 /* ============ FINISH ============ */
 function renderFinish(){
   teamLine();
-  $("finishTeam").textContent = S.team ? `Team ${S.team} — you did it!` : "You did it!";
+  $("finishTeam").textContent = S.name ? `${S.name} — you did it!` : "You did it!";
   $("finishCodes").innerHTML = ROOMS.map(r=>`<div class="roomcode"><span>${r.emoji} ${r.name.split(":")[1]||r.name}</span><b>${r.code}</b></div>`).join("");
   $("finishPass").textContent = PASSPHRASE;
   let mins = "";
-  if(S.startedAt){ const m = Math.max(1, Math.round((Date.now()-S.startedAt)/60000)); mins = ` Time in the archive: about ${m} minute${m===1?"":"s"}.`; }
+  if(S.startedAt && S.finishedAt){ const m = Math.max(1, Math.round((S.finishedAt-S.startedAt)/60000)); mins = ` Time in the archive: about ${m} minute${m===1?"":"s"}.`; }
   $("finishStats").textContent = `Hints used: ${S.hintsUsed}.${mins}`;
   showScreen("screenFinish");
 }
@@ -443,12 +626,12 @@ $("playAgainBtn").addEventListener("click", ()=>{
 /* ============ INIT ============ */
 load();
 buildWordBank();
-$("teamName").value = S.team || "";
-applyTextSize();
+$("teamName").value = S.name || "";
+applySettings();
 teamLine();
 if(S.startedAt){
   $("resumeNote").textContent = "Welcome back — a game is already in progress on this device. Press Start to pick up where you left off.";
-  if(allCleared()) renderFinish();
+  if(allCleared() && S.finishedAt) renderFinish();
 }
 </script>
 </body>
