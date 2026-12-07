@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Upstander — A Digital Literacy Game</title>
+<style>
+  :root{
+    --bg:#0d1526; --panel:#16233d; --panel2:#1d2f52; --ink:#f2f6ff; --muted:#b9c8e4;
+    --gold:#ffc94d; --green:#3ddc84; --red:#ff7a7a; --blue:#57b6ff; --line:#33507e;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html{font-size:100%;}
+  html.large-text{font-size:125%;}
+  body{margin:0;font-family:Verdana,Geneva,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;}
+  .wrap{max-width:880px;margin:0 auto;padding:18px 16px 60px;}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+  .brand{font-weight:bold;font-size:1.05rem;letter-spacing:.4px;}
+  .brand .lock{color:var(--gold);}
+  .topbtns{display:flex;gap:8px;flex-wrap:wrap;}
+  button{font-family:inherit;cursor:pointer;}
+  .btn{background:var(--panel2);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 16px;font-size:1rem;min-height:48px;}
+  .btn:hover,.btn:focus-visible{border-color:var(--gold);outline:none;}
+  .btn.primary{background:var(--gold);color:#231a00;border-color:var(--gold);font-weight:bold;}
+  .btn.primary:hover,.btn.primary:focus-visible{background:#ffd97a;}
+  .btn.small{min-height:44px;padding:8px 12px;font-size:.95rem;}
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0;}
+  h1{font-size:1.9rem;margin:.2em 0 .3em;line-height:1.25;}
+  h2{font-size:1.35rem;margin:.2em 0 .4em;line-height:1.3;}
+  h3{font-size:1.1rem;margin:.2em 0 .3em;}
+  p{margin:.45em 0;}
+  .muted{color:var(--muted);}
+  .story{font-size:1.05rem;}
+  label{display:block;font-weight:bold;margin:14px 0 6px;}
+  input[type=text]{width:100%;padding:12px;font-size:1.05rem;border-radius:10px;border:2px solid var(--line);background:#0a1120;color:var(--ink);}
+  input[type=text]:focus{border-color:var(--gold);outline:none;}
+  .seg{display:flex;gap:8px;flex-wrap:wrap;}
+  .seg button{flex:1;min-width:130px;}
+  .seg button[aria-pressed="true"]{background:var(--gold);color:#231a00;border-color:var(--gold);font-weight:bold;}
+  .progress-line{font-weight:bold;margin:10px 0 2px;}
+  .rooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px;}
+  .room-door{background:var(--panel);border:3px solid var(--line);border-radius:var(--radius);padding:18px 12px;text-align:center;width:100%;color:var(--ink);font-size:1rem;min-height:150px;}
+  .room-door .emoji{font-size:2.4rem;display:block;margin-bottom:6px;}
+  .room-door .rname{font-weight:bold;display:block;line-height:1.3;}
+  .room-door .rstate{display:block;margin-top:8px;font-size:.9rem;color:var(--muted);}
+  .room-door.cleared{border-color:var(--green);}
+  .room-door.cleared .rstate{color:var(--green);font-weight:bold;}
+  .room-door:hover,.room-door:focus-visible{border-color:var(--gold);outline:none;}
+  .hidden{display:none !important;}
+  .celebrate{font-size:2.6rem;text-align:center;}
+  footer{margin-top:34px;color:var(--muted);font-size:.9rem;text-align:center;}
+  /* choices */
+  .choice{display:block;width:100%;text-align:left;background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;color:var(--ink);font-size:1rem;min-height:52px;line-height:1.45;}
+  .choice:hover,.choice:focus-visible{border-color:var(--gold);outline:none;}
+  .choice.good{border-color:var(--green);background:#123324;}
+  .choice.tried{opacity:.75;}
+  .choice:disabled{cursor:default;}
+  .feedback{min-height:1.5em;margin-top:10px;font-weight:bold;}
+  .feedback.good{color:var(--green);}
+  .feedback.try{color:var(--gold);}
+  .stepbox{background:var(--panel);border:2px solid var(--line);border-radius:var(--radius);padding:18px;margin:14px 0;}
+  .stepbox.done{border-color:var(--green);}
+  .stepbox .steplabel{color:var(--blue);font-weight:bold;letter-spacing:.4px;}
+  /* word wall */
+  .ww-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media (max-width:620px){ .ww-grid{grid-template-columns:1fr;} }
+  .ww-btn{display:block;width:100%;text-align:left;background:#0a1120;border:2px solid var(--line);border-radius:10px;padding:12px 14px;color:var(--ink);font-size:1rem;min-height:52px;}
+  .ww-btn:hover,.ww-btn:focus-visible{border-color:var(--gold);outline:none;}
+  .ww-btn.selected{border-color:var(--blue);background:#12283f;}
+  .ww-btn.matched{border-color:var(--green);color:var(--green);}
+  .ww-btn:disabled{cursor:default;opacity:.9;}
+  .vocab-card{background:#0a1120;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;}
+  .vocab-card b{color:var(--gold);}
+  /* ordering */
+  .ord-list{counter-reset:step;}
+  .ord-done{background:#0a1120;border:2px solid var(--green);border-radius:10px;padding:10px 14px;margin:8px 0;}
+  .ord-done b{color:var(--green);}
+  .pledge{background:#0a1120;border:3px solid var(--gold);border-radius:12px;padding:18px;font-size:1.1rem;}
+  .pledge b{color:var(--gold);}
+  a{color:var(--blue);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand"><span class="lock">🛡️</span> THE UPSTANDER</div>
+    <div class="topbtns">
+      <button class="btn small" id="homeBtn" type="button">🗺 Missions</button>
+    </div>
+  </header>
+  <div id="teamLine" class="muted" aria-live="polite"></div>
+
+  <!-- START SCREEN -->
+  <main id="screenStart">
+    <div class="card">
+      <div class="celebrate" aria-hidden="true">🛡️</div>
+      <h1>The Upstander</h1>
+      <p class="story">Cruelty online moves fast — but so can the people who see it. In this game you'll learn the difference between a <b>bystander</b> (sees it, stays out of it) and an <b>upstander</b> (sees it, and takes a safe action to help) — then practise the upstander plan on real-style situations.</p>
+      <p class="story"><b>5 missions:</b> learn the key words, handle 3 scenarios, and master how reporting works. There are no wrong-answer penalties and no timer — tap a choice, read why, and try again until it clicks. Your progress saves on this device as you go.</p>
+
+      <label for="teamName">Team name (or just your name)</label>
+      <input type="text" id="teamName" autocomplete="off" placeholder="Example: The Keyboard Crew">
+
+      <label>Text size</label>
+      <div class="seg" role="group" aria-label="Text size">
+        <button type="button" id="tsStd" aria-pressed="true">Standard text</button>
+        <button type="button" id="tsLarge" aria-pressed="false">Large text</button>
+      </div>
+
+      <p style="margin-top:22px;"><button class="btn primary" id="startBtn" type="button" style="width:100%;font-size:1.15rem;">▶ Start the missions</button></p>
+      <p class="muted" id="resumeNote"></p>
+    </div>
+  </main>
+
+  <!-- MAP SCREEN -->
+  <main id="screenMap" class="hidden">
+    <h1>🗺 Mission Board</h1>
+    <p class="progress-line" id="mapProgress" aria-live="polite"></p>
+    <p class="muted">Do the missions in any order. Finished missions stay finished.</p>
+    <div class="rooms" id="missionDoors"></div>
+    <div class="card hidden" id="allClearCard">
+      <h2>🏆 All missions complete!</h2>
+      <p>Your team has the full upstander plan. Go to the final screen to take the pledge.</p>
+      <p><button class="btn primary" id="toFinishBtn" type="button">🛡️ Go to the final screen</button></p>
+    </div>
+  </main>
+
+  <!-- MISSION SCREEN -->
+  <main id="screenMission" class="hidden">
+    <p><button class="btn small" id="backToMap" type="button">← Back to the mission board</button></p>
+    <h1 id="missionTitle"></h1>
+    <p class="story" id="missionIntro"></p>
+    <div id="missionBody"></div>
+    <div class="card hidden" id="missionDoneCard">
+      <h2>🎉 Mission complete!</h2>
+      <p id="missionDoneText"></p>
+      <p><button class="btn primary" id="missionDoneBtn" type="button">🗺 Back to the mission board</button></p>
+    </div>
+  </main>
+
+  <!-- FINISH SCREEN -->
+  <main id="screenFinish" class="hidden">
+    <div class="card">
+      <div class="celebrate" aria-hidden="true">🛡️🎉</div>
+      <h1 style="text-align:center;">UPSTANDER CERTIFIED!</h1>
+      <p class="story" style="text-align:center;" id="finishTeam"></p>
+      <p>Your team learned the words, handled all 3 scenarios, and mastered reporting. If it ever happens for real, here is the plan — the same one you practised:</p>
+      <div class="pledge">
+        <p>🚫 <b>Don't reply.</b></p>
+        <p>🗑️ <b>Don't delete the messages.</b></p>
+        <p>📸 <b>Screenshot everything.</b></p>
+        <p>🗣️ <b>Tell a trusted adult</b> — a parent, teacher, counselor, or Mr. Donofrio.</p>
+        <p>🚨 <b>If anyone is in immediate physical danger, call 911.</b></p>
+      </div>
+      <p style="margin-top:18px;">📸 <b>Finish step:</b> take a screenshot of this whole screen and upload it to the Canvas assignment — that's how your teacher knows your team finished.</p>
+      <p><button class="btn" id="playAgainBtn" type="button">↺ Start over (clears this device)</button></p>
+    </div>
+  </main>
+
+  <footer>Digital Literacy · The Upstander · The other game lives next door: <a href="index.html">The Lost Server</a></footer>
+</div>
+<script>
+"use strict";
+/* ============ GAME DATA ============ */
+const VOCAB = [
+ { word:"Bystander", def:"Sees something happen and stays out of it." },
+ { word:"Upstander", def:"Sees something wrong and takes a safe action to help." },
+ { word:"Cyberbullying", def:"Repeated, intentional cruelty using digital tools." },
+ { word:"Doxing", def:"Posting someone's private information (address, phone, etc.) publicly to harm them." },
+ { word:"Report", def:"Formally telling a platform that content violates its rules." }
+];
+const SCENARIOS = [
+ { id:"chat", emoji:"💬", name:"Scenario 1: The Group Chat",
+   intro:"You're in a group chat with classmates. A few people start mocking one classmate — mean jokes about how they look, message after message. The classmate goes quiet. What do you do?",
+   steps:[
+    { label:"STEP 1 · YOUR FIRST MOVE", q:"What's the strongest first move?",
+      choices:[
+       { t:"Add your own joke, so the group laughs with you instead of at you.", good:false, fb:"That makes you part of the bullying — even as a joke. The classmate on the receiving end can't tell the difference." },
+       { t:"Screenshot the messages right away.", good:true, fb:"Exactly right. Proof first — messages can be deleted, but a screenshot keeps the names, the words and the time." },
+       { t:"Leave the chat quietly and say nothing.", good:false, fb:"Leaving keeps you safe, and that's something — but it's the bystander move. Your classmate is still alone in it. There's a stronger move." },
+       { t:"Argue with everyone in the chat until they stop.", good:false, fb:"Arguing in the chat usually makes it bigger and can turn it on you. There's a safer, stronger first move." }
+      ]},
+    { label:"STEP 2 · WHAT YOU SCREENSHOT", q:"Your plan needs proof. What exactly do you screenshot?",
+      choices:[
+       { t:"The mocking messages, with the names and the time visible.", good:true, fb:"That's the proof an adult needs — who said what, and when." },
+       { t:"Only the single funniest message.", good:false, fb:"One message out of context can look like a joke between friends. The pattern is what makes it bullying — capture the run of messages." },
+       { t:"Nothing. Screenshots are snitching.", good:false, fb:"Screenshots aren't snitching — they're proof. They protect the person being hurt, and they disappear if nobody saves them." }
+      ]},
+    { label:"STEP 3 · WHO YOU TELL", q:"Who specifically do you tell?",
+      choices:[
+       { t:"Only your friends.", good:false, fb:"Friends can support your classmate, and that matters — but friends can't make it stop. An adult can." },
+       { t:"A trusted adult — a parent, teacher, counselor, or Mr. Donofrio — and show them the screenshots.", good:true, fb:"Right. A named adult, with the proof in hand. That's the move that actually changes things." },
+       { t:"Nobody. It's not my problem.", good:false, fb:"That's the bystander choice. You saw it, so it is partly yours — and telling an adult costs you very little." }
+      ]},
+    { label:"STEP 4 · WHAT YOU DO NOT DO", q:"Three of these are fine. One is something you should NOT do. Which one?",
+      choices:[
+       { t:"Screenshot the messages.", good:false, fb:"That one's fine — in fact it's step one of the plan." },
+       { t:"Reply to the mocking messages with a comeback at the people posting them.", good:true, fb:"Correct — that's the one to avoid. Replying fires the chat up, can pull you into the cruelty, and can make it worse for your classmate. Screenshot, tell an adult, and check in with your classmate privately instead." },
+       { t:"Tell a trusted adult.", good:false, fb:"That one's fine — it's the heart of the plan." },
+       { t:"Check in privately with the classmate to ask if they're okay.", good:false, fb:"That one's fine — a kind private message means a lot to someone who's just been mocked in front of everyone." }
+      ]}
+   ],
+   doneText:"The Group Chat: screenshot the messages with names and times, tell a trusted adult, and never join in or fire back. That's the upstander plan." },
+ { id:"screenshot", emoji:"📸", name:"Scenario 2: The Shared Screenshot",
+   intro:"Someone posts a private screenshot of another student — a conversation that was never meant to be public — and people are sharing it around and laughing. What do you do?",
+   steps:[
+    { label:"STEP 1 · YOUR FIRST MOVE", q:"What's the strongest first move?",
+      choices:[
+       { t:"Share it on to your own friends before it gets taken down.", good:false, fb:"Every share spreads the harm further — and posting someone's private information to hurt them is doxing. Don't be a link in that chain." },
+       { t:"Screenshot the post — including who shared it and where.", good:true, fb:"Right. Proof of the post, the person who shared it, and where it appeared. That's what an adult needs to get it taken down." },
+       { t:"Drop a laughing reaction and scroll on.", good:false, fb:"A reaction tells the poster the audience approves — and it tells the student in the screenshot that everyone thinks it's funny. That's the bystander move." },
+       { t:"Comment “delete this” and leave it at that.", good:false, fb:"The instinct is good — but a comment alone rarely removes anything, and it can draw more eyes to the post. There's a stronger first move." }
+      ]},
+    { label:"STEP 2 · WHAT YOU SCREENSHOT", q:"What exactly do you screenshot?",
+      choices:[
+       { t:"Just the private picture by itself, saved to your phone.", good:false, fb:"Saving the private content itself keeps it alive and spreadable. Screenshot the post around it — who shared it and where — not the private content to keep." },
+       { t:"The post, the name of the account that shared it, and where it was posted.", good:true, fb:"Exactly — the evidence trail: what was posted, who posted it, and where. That's what gets it removed." },
+       { t:"Only the comments underneath.", good:false, fb:"The comments are the least important part. The post itself and the account that shared it are the proof that matters." }
+      ]},
+    { label:"STEP 3 · WHO YOU TELL", q:"Who specifically do you tell?",
+      choices:[
+       { t:"A trusted adult — a parent, teacher, counselor, or Mr. Donofrio — with your screenshots.", good:true, fb:"Right. An adult can contact the platform and the school can act. Your screenshots make their job possible." },
+       { t:"Only the student in the screenshot.", good:false, fb:"The student deserves to know, and kindness matters — but on its own it leaves them alone with it. An adult can actually get the post taken down." },
+       { t:"Nobody. Sharing happens all the time.", good:false, fb:"It does happen — and it stops happening when the people who see it act. That can be you." }
+      ]},
+    { label:"STEP 4 · WHAT YOU DO NOT DO", q:"Three of these are fine. One is something you should NOT do. Which one?",
+      choices:[
+       { t:"Report the post on the platform.", good:false, fb:"That one's fine — reporting is part of the plan (you'll practise it in the Reporting Mission)." },
+       { t:"Keep your own copy of the private screenshot to show people later.", good:true, fb:"Correct — that's the one to avoid. Keeping and showing the private content spreads exactly the harm you're trying to stop. Screenshot the post for the adult, then let it go." },
+       { t:"Tell a trusted adult what you saw.", good:false, fb:"That one's fine — it's the heart of the plan." },
+       { t:"Refuse to forward it when someone asks you to pass it on.", good:false, fb:"That one's fine — refusing to pass it on breaks the chain." }
+      ]}
+   ],
+   doneText:"The Shared Screenshot: never pass it on. Screenshot the post and who shared it, report it, and tell a trusted adult." },
+ { id:"danger", emoji:"🚨", name:"Scenario 3: The Worrying Post",
+   intro:"Late in the evening you see a post from a student that suggests they might be in real, immediate danger. This one is different — it's urgent. What do you do?",
+   steps:[
+    { label:"STEP 1 · YOUR FIRST MOVE", q:"What's the strongest first move?",
+      choices:[
+       { t:"Wait until tomorrow and see if they seem okay at school.", good:false, fb:"Danger can't wait until tomorrow. If a post suggests someone might be hurt, the time to act is right now." },
+       { t:"Comment “are you ok?” and wait to see if they reply.", good:false, fb:"A kind comment isn't help fast enough — they may never see it or answer it. This needs an adult, immediately." },
+       { t:"Tell a trusted adult right away — and if someone might be hurt right now, call 911.", good:true, fb:"Exactly right. Speed is the whole game here: an adult right away, and 911 if anyone is in immediate danger." },
+       { t:"Screenshot it and keep it to yourself, so you don't overreact.", good:false, fb:"Keeping it to yourself is the one move that guarantees nobody helps. Adults would always rather hear about it and find out it's nothing." }
+      ]},
+    { label:"STEP 2 · WHAT YOU SCREENSHOT", q:"What exactly do you screenshot?",
+      choices:[
+       { t:"Nothing — just scroll past and hope it's fine.", good:false, fb:"Scrolling past leaves the person alone with it. A screenshot takes ten seconds and gives the adult exactly what they need." },
+       { t:"Every post on their whole profile, going back months.", good:false, fb:"That wastes the minutes that matter. One screenshot of the worrying post is enough — then tell an adult." },
+       { t:"The worrying post, the username, and the time — quickly, then straight to an adult.", good:true, fb:"Right: the post, who posted it, and when — captured fast, and then the telling happens immediately." }
+      ]},
+    { label:"STEP 3 · WHO YOU TELL", q:"Who specifically do you tell?",
+      choices:[
+       { t:"A friend, tomorrow at lunch.", good:false, fb:"Tomorrow is too late for danger tonight. This one goes to an adult, now." },
+       { t:"Message the person who posted and wait for them to answer.", good:false, fb:"Waiting on a reply that may never come isn't a plan. Tell an adult first — you can still reach out kindly afterwards." },
+       { t:"A trusted adult immediately — a parent, teacher, or counselor — and 911 if someone is in danger right now.", good:true, fb:"That's the move. Adults can reach the student, the family, and emergency help — things you can't do alone." }
+      ]},
+    { label:"STEP 4 · WHAT YOU DO NOT DO", q:"Three of these are fine. One is something you should NOT do. Which one?",
+      choices:[
+       { t:"Tell an adult even though the person asked you to keep it secret.", good:false, fb:"That one's fine — in fact it's required. Safety beats secrecy, every time. A good friend tells." },
+       { t:"Promise the person you will keep it secret, no matter what.", good:true, fb:"Correct — that's the one to avoid. Never promise secrecy about danger. You can say: “I care about you, so I have to tell someone who can help.”" },
+       { t:"Call 911 if someone might be hurt right now.", good:false, fb:"That one's fine — that's exactly what 911 is for." },
+       { t:"Screenshot the post to show the adult.", good:false, fb:"That one's fine — it's step two of the plan." }
+      ]}
+   ],
+   doneText:"The Worrying Post: screenshot it fast, tell a trusted adult immediately, and call 911 if anyone is in danger right now. Never promise secrecy about danger." }
+];
+const REPORT_PLATFORMS = [
+ { name:"Instagram", help:"https://help.instagram.com" },
+ { name:"TikTok", help:"https://www.tiktok.com/safety" },
+ { name:"Snapchat", help:"https://help.snapchat.com" },
+ { name:"Discord", help:"https://support.discord.com" },
+ { name:"YouTube", help:"https://support.google.com/youtube" }
+];
+const REPORT_STEPS = [
+ "Open the post or comment that breaks the rules.",
+ "Tap the ⋯ menu on it (on some apps, press and hold).",
+ "Choose “Report.”",
+ "Pick the reason that fits — bullying or harassment.",
+ "Submit the report. You can also block the account so they can't reach you."
+];
+const MISSIONS = [
+ { id:"wordwall", emoji:"🧱", name:"Mission 1: The Word Wall" },
+ { id:"chat", emoji:"💬", name:"Mission 2: The Group Chat" },
+ { id:"screenshot", emoji:"📸", name:"Mission 3: The Shared Screenshot" },
+ { id:"danger", emoji:"🚨", name:"Mission 4: The Worrying Post" },
+ { id:"report", emoji:"🚩", name:"Mission 5: Reporting Mission" }
+];
+
+/* ============ STATE ============ */
+const SAVE_KEY = "upstanderGameV1";
+let S = { team:"", largeText:false, startedAt:null, matched:[], steps:{}, reportPlatform:null, reportOrder:[], reportDone:false };
+function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(raw){ const d=JSON.parse(raw); if(d) S=Object.assign(S,d); } }catch(e){} }
+function scenarioDone(sc){ const st=S.steps[sc.id]||[]; return sc.steps.every((_,i)=>st[i]); }
+function missionDone(id){
+  if(id==="wordwall") return S.matched.length===VOCAB.length;
+  if(id==="report") return !!S.reportDone;
+  const sc = SCENARIOS.find(x=>x.id===id); return sc ? scenarioDone(sc) : false;
+}
+function allDone(){ return MISSIONS.every(m=>missionDone(m.id)); }
+
+/* ============ HELPERS ============ */
+const $ = id => document.getElementById(id);
+function showScreen(name){
+  ["screenStart","screenMap","screenMission","screenFinish"].forEach(s=>$(s).classList.add("hidden"));
+  $(name).classList.remove("hidden");
+  window.scrollTo(0,0);
+}
+function teamLine(){ $("teamLine").textContent = S.team ? ("🎮 Team: " + S.team) : ""; }
+function applyTextSize(){
+  document.documentElement.classList.toggle("large-text", !!S.largeText);
+  $("tsStd").setAttribute("aria-pressed", String(!S.largeText));
+  $("tsLarge").setAttribute("aria-pressed", String(!!S.largeText));
+}
+function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [x[i],x[j]]=[x[j],x[i]]; } return x; }
+
+/* ============ START ============ */
+$("tsStd").addEventListener("click", ()=>{ S.largeText=false; applyTextSize(); save(); });
+$("tsLarge").addEventListener("click", ()=>{ S.largeText=true; applyTextSize(); save(); });
+$("teamName").addEventListener("input", e=>{ S.team=e.target.value; teamLine(); save(); });
+$("startBtn").addEventListener("click", ()=>{ if(!S.startedAt) S.startedAt=Date.now(); save(); renderMap(); showScreen("screenMap"); });
+$("homeBtn").addEventListener("click", ()=>{ if(S.startedAt){ renderMap(); showScreen("screenMap"); } else showScreen("screenStart"); });
+$("backToMap").addEventListener("click", ()=>{ renderMap(); showScreen("screenMap"); });
+$("missionDoneBtn").addEventListener("click", ()=>{ renderMap(); showScreen("screenMap"); });
+$("toFinishBtn").addEventListener("click", renderFinish);
+$("playAgainBtn").addEventListener("click", ()=>{ try{ localStorage.removeItem(SAVE_KEY); }catch(e){} location.reload(); });
+
+/* ============ MAP ============ */
+function renderMap(){
+  teamLine();
+  const done = MISSIONS.filter(m=>missionDone(m.id)).length;
+  $("mapProgress").textContent = `Missions complete: ${done} of ${MISSIONS.length}`;
+  $("missionDoors").innerHTML = MISSIONS.map(m=>{
+    const d = missionDone(m.id);
+    return `<button type="button" class="room-door ${d?"cleared":""}" data-mission="${m.id}">
+      <span class="emoji" aria-hidden="true">${m.emoji}</span>
+      <span class="rname">${m.name}</span>
+      <span class="rstate">${d?"✅ Complete":"▶ Tap to start"}</span></button>`;
+  }).join("");
+  document.querySelectorAll("[data-mission]").forEach(b=>b.addEventListener("click", ()=>openMission(b.dataset.mission)));
+  $("allClearCard").classList.toggle("hidden", !allDone());
+}
+
+/* ============ MISSIONS ============ */
+let curMission = null;
+function openMission(id){
+  curMission = id;
+  const m = MISSIONS.find(x=>x.id===id);
+  $("missionTitle").textContent = m.emoji + " " + m.name;
+  $("missionDoneCard").classList.add("hidden");
+  if(id==="wordwall") renderWordWall();
+  else if(id==="report") renderReport();
+  else renderScenario(SCENARIOS.find(x=>x.id===id));
+  showScreen("screenMission");
+}
+function missionComplete(doneText){
+  $("missionDoneText").textContent = doneText;
+  $("missionDoneCard").classList.remove("hidden");
+  try{ $("missionDoneCard").scrollIntoView({behavior:"smooth", block:"center"}); }catch(e){}
+}
+
+/* --- Word Wall --- */
+let wwSelected = null;
+function renderWordWall(){
+  $("missionIntro").textContent = "Five words run this whole topic. First read them — then prove you know them with the match game underneath.";
+  const cards = VOCAB.map(v=>`<div class="vocab-card"><b>${v.word}</b> → ${v.def}</div>`).join("");
+  const words = VOCAB.map((v,i)=>({i, t:v.word}));
+  const defs = shuffle(VOCAB.map((v,i)=>({i, t:v.def})));
+  $("missionBody").innerHTML = cards + `
+    <div class="card"><h2>🎯 The Match Game</h2>
+    <p>Tap a word, then tap the meaning that belongs to it. Matched pairs turn green. Match all 5 to complete the mission.</p>
+    <div class="ww-grid">
+      <div>${words.map(w=>`<button type="button" class="ww-btn" data-word="${w.i}">${w.t}</button>`).join("")}</div>
+      <div>${defs.map(d=>`<button type="button" class="ww-btn" data-def="${d.i}">${d.t}</button>`).join("")}</div>
+    </div>
+    <div class="feedback" id="wwFb" aria-live="polite"></div></div>`;
+  wwSelected = null;
+  document.querySelectorAll("[data-word]").forEach(b=>{
+    if(S.matched.includes(+b.dataset.word)){ b.classList.add("matched"); b.disabled = true; }
+    b.addEventListener("click", ()=>{
+      document.querySelectorAll("[data-word]").forEach(x=>x.classList.remove("selected"));
+      b.classList.add("selected"); wwSelected = +b.dataset.word;
+      $("wwFb").textContent = "Now tap the meaning that belongs to “" + VOCAB[wwSelected].word + ".”";
+      $("wwFb").className = "feedback";
+    });
+  });
+  document.querySelectorAll("[data-def]").forEach(b=>{
+    if(S.matched.includes(+b.dataset.def)){ b.classList.add("matched"); b.disabled = true; }
+    b.addEventListener("click", ()=>{
+      const di = +b.dataset.def, fb = $("wwFb");
+      if(wwSelected===null){ fb.textContent = "Pick a word on the left first, then its meaning."; fb.className="feedback try"; return; }
+      if(di===wwSelected){
+        S.matched.push(di); save();
+        fb.textContent = "✅ Matched! " + VOCAB[di].word + " — " + VOCAB[di].def; fb.className = "feedback good";
+        renderWordWallRefresh();
+        if(S.matched.length===VOCAB.length) missionComplete("Word Wall complete — you know the language: bystander, upstander, cyberbullying, doxing, report. Every mission after this one uses these words.");
+      } else {
+        fb.textContent = "Not quite — that meaning belongs to a different word. Re-read the cards at the top and try again."; fb.className = "feedback try";
+      }
+    });
+  });
+  if(S.matched.length===VOCAB.length) missionComplete("Word Wall complete — you know the language: bystander, upstander, cyberbullying, doxing, report. Every mission after this one uses these words.");
+}
+function renderWordWallRefresh(){
+  document.querySelectorAll("[data-word]").forEach(b=>{ if(S.matched.includes(+b.dataset.word)){ b.classList.add("matched"); b.disabled=true; b.classList.remove("selected"); } });
+  document.querySelectorAll("[data-def]").forEach(b=>{ if(S.matched.includes(+b.dataset.def)){ b.classList.add("matched"); b.disabled=true; } });
+  wwSelected = null;
+}
+
+/* --- Scenarios --- */
+function renderScenario(sc){
+  $("missionIntro").textContent = sc.intro;
+  if(!S.steps[sc.id]) S.steps[sc.id] = sc.steps.map(()=>false);
+  $("missionBody").innerHTML = sc.steps.map((step, si)=>{
+    const done = S.steps[sc.id][si];
+    const locked = si>0 && !S.steps[sc.id][si-1];
+    if(locked) return `<section class="stepbox" data-step="${si}"><div class="steplabel">${step.label}</div><p class="muted">🔒 Finish the step above to unlock this one.</p></section>`;
+    return `<section class="stepbox ${done?"done":""}" data-step="${si}">
+      <div class="steplabel">${step.label}</div>
+      <h3>${step.q}</h3>
+      <div>${step.choices.map((c,ci)=>`<button type="button" class="choice ${done&&c.good?"good":""}" data-step="${si}" data-choice="${ci}" ${done?"disabled":""}>${c.t}</button>`).join("")}</div>
+      <div class="feedback ${done?"good":""}" id="scFb-${si}" aria-live="polite">${done?"✅ " + step.choices.find(c=>c.good).fb : ""}</div>
+    </section>`;
+  }).join("");
+  document.querySelectorAll("[data-choice]").forEach(b=>b.addEventListener("click", ()=>{
+    const si = +b.dataset.step, ci = +b.dataset.choice, step = sc.steps[si], c = step.choices[ci], fb = $("scFb-"+si);
+    if(c.good){
+      S.steps[sc.id][si] = true; save();
+      renderScenario(sc);
+      const nfb = $("scFb-"+si); if(nfb){ nfb.innerHTML = "✅ " + c.fb; }
+      if(scenarioDone(sc)) missionComplete(sc.doneText);
+    } else {
+      b.classList.add("tried");
+      fb.textContent = c.fb + " — try another choice."; fb.className = "feedback try";
+    }
+  }));
+  if(scenarioDone(sc)) missionComplete(sc.doneText);
+}
+
+/* --- Reporting mission --- */
+function renderReport(){
+  $("missionIntro").textContent = "Reporting is how a platform is formally told that content breaks its rules. Every platform works almost the same way. Pick a platform you actually use, then build the walkthrough: tap the steps in the right order.";
+  const platBtns = REPORT_PLATFORMS.map((p,i)=>`<button type="button" class="btn ${S.reportPlatform===i?"primary":""}" data-platform="${i}">${p.name}</button>`).join(" ");
+  const order = S.reportOrder;
+  const remaining = shuffle(REPORT_STEPS.map((t,i)=>({t,i})).filter(x=>!order.includes(x.i)));
+  // keep a stable shuffle per session render: store remaining order in dataset order as rendered now
+  $("missionBody").innerHTML = `
+    <div class="card"><h2>1️⃣ Pick your platform</h2><p>${platBtns}</p>
+    <p class="muted" id="platNote">${S.reportPlatform!==null && S.reportPlatform!==undefined ? "Platform: " + REPORT_PLATFORMS[S.reportPlatform].name + " — its help centre link appears when your walkthrough is complete." : "Tap a platform to choose it."}</p></div>
+    <div class="card"><h2>2️⃣ Build the walkthrough</h2>
+    <p>Tap the steps below in the order you would do them. Correct steps move into your walkthrough.</p>
+    <div class="ord-list" id="ordDone">${order.map((si,k)=>`<div class="ord-done"><b>Step ${k+1}:</b> ${REPORT_STEPS[si]}</div>`).join("")}</div>
+    <div id="ordPool">${remaining.map(x=>`<button type="button" class="choice" data-ord="${x.i}">${x.t}</button>`).join("")}</div>
+    <div class="feedback" id="ordFb" aria-live="polite"></div>
+    <p><button type="button" class="btn small" id="ordReset">↺ Start the walkthrough over</button></p>
+    <div id="ordFinish"></div></div>`;
+  document.querySelectorAll("[data-platform]").forEach(b=>b.addEventListener("click", ()=>{ S.reportPlatform = +b.dataset.platform; save(); renderReport(); }));
+  document.querySelectorAll("[data-ord]").forEach(b=>b.addEventListener("click", ()=>{
+    const idx = +b.dataset.ord, fb = $("ordFb"), nextExpected = S.reportOrder.length;
+    if(idx === nextExpected){
+      S.reportOrder.push(idx); save(); renderReport();
+      if(S.reportOrder.length===REPORT_STEPS.length){
+        S.reportDone = true; save();
+        const p = REPORT_PLATFORMS[S.reportPlatform ?? 0];
+        $("ordFinish").innerHTML = `<div class="ord-done"><b>Walkthrough complete!</b><br>On ${p.name}, that's exactly how reporting works. For the full official guide, the platform's own help centre is here: <a href="${p.help}" target="_blank" rel="noopener">${p.help}</a></div>`;
+        missionComplete("Reporting Mission complete — you can report on " + p.name + ", and the same 5 steps work almost everywhere: open it, tap the menu, choose Report, pick the reason, submit.");
+      }
+    } else {
+      fb.textContent = "That step comes later. Ask: what has to happen before that can happen? Start from opening the post."; fb.className = "feedback try";
+    }
+  }));
+  $("ordReset").addEventListener("click", ()=>{ S.reportOrder = []; S.reportDone = false; save(); renderReport(); });
+  if(S.reportDone){
+    const p = REPORT_PLATFORMS[S.reportPlatform ?? 0];
+    $("ordFinish").innerHTML = `<div class="ord-done"><b>Walkthrough complete!</b><br>On ${p.name}, that's exactly how reporting works. The platform's own help centre: <a href="${p.help}" target="_blank" rel="noopener">${p.help}</a></div>`;
+  }
+}
+
+/* ============ FINISH ============ */
+function renderFinish(){
+  teamLine();
+  $("finishTeam").textContent = S.team ? `Team ${S.team} — you did it!` : "You did it!";
+  showScreen("screenFinish");
+}
+
+/* ============ INIT ============ */
+load();
+$("teamName").value = S.team || "";
+applyTextSize(); teamLine();
+if(S.startedAt) $("resumeNote").textContent = "Welcome back — your missions are saved on this device. Press Start to pick up where you left off.";
+</script>
+</body>
+</html>
