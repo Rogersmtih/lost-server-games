@@ -46,6 +46,10 @@
   .msg.sys{align-self:center;background:transparent;color:var(--muted);font-size:.85rem;text-align:center;max-width:95%}
   .msg.coach{align-self:stretch;max-width:100%;background:#2a2110;border:2px solid #6b5518}
   .msg.coach .from{color:var(--accent2)}
+  .msg img.chatphoto{width:100%;border-radius:10px;display:block;margin-bottom:7px}
+  .sshot{border:2px dashed var(--line);border-radius:12px;padding:10px;background:#0e1430;margin-top:8px}
+  .sshot-head{font-size:.78rem;color:var(--muted);margin-bottom:6px}
+  .sshot-bubble{background:var(--bubble);border-radius:14px;padding:9px 12px;display:inline-block}
   @keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
   .typing{align-self:flex-start;background:var(--bubble);border-radius:16px;padding:10px 16px;color:var(--muted);animation:pulse 1s infinite}
   @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
@@ -76,6 +80,26 @@
   .guideitem{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:13px 15px;margin:10px 14px}
   .guideitem.locked{opacity:.55}
   .guideitem b{color:var(--accent2)}
+  .homewrap{padding:16px 14px 20px;min-height:360px;background:linear-gradient(160deg,#274b9f 0%,#141b3d 70%)}
+  .os-android .homewrap{background:linear-gradient(160deg,#0f5132 0%,#0b2027 70%)}
+  .daybanner{background:rgba(10,14,34,.72);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:16px}
+  .daybanner span{color:var(--muted);font-size:.9rem}
+  .appicon .aname{display:block;margin-top:2px}
+  .os-ios .appicon{border-radius:26px;background:linear-gradient(145deg,#33477f,#1a2450)}
+  .os-android .appicon{border-radius:20px;background:linear-gradient(145deg,#1d3b34,#12241f)}
+  .island{display:none}
+  .os-ios .island{display:block;position:absolute;left:50%;transform:translateX(-50%);top:7px;width:96px;height:22px;background:#000;border-radius:12px}
+  .os-android .statusbar::before{content:"";width:13px;height:13px;background:#000;border-radius:50%;flex:none}
+  .statusbar{position:relative}
+  .homebar{display:none}
+  .os-ios .homebar{display:block;width:134px;height:5px;border-radius:3px;background:#fff;opacity:.85;margin:9px auto 11px}
+  .androidnav{display:none}
+  .os-android .androidnav{display:flex;justify-content:space-around;padding:9px 46px 11px;background:#080d22;color:var(--muted);font-size:1.05rem}
+  .os-ios{--bubble:#3a3a3c;--bubbleme:#0a84ff}
+  .os-android{--bubble:#263238;--bubbleme:#00695c}
+  .gal{display:grid;grid-template-columns:1fr;gap:10px;padding:8px 14px}
+  .gal img{width:100%;border-radius:10px;display:block}
+  .homenote{color:#fff;text-align:center;min-height:1.4em;margin-top:12px;font-size:.92rem}
   .hidden{display:none !important}
   .passphrase{font-family:"Courier New",monospace;font-size:1.3rem;letter-spacing:2px;background:#0e1430;border:2px dashed var(--accent2);border-radius:12px;padding:15px;text-align:center;color:var(--accent2);word-break:break-all}
   .pledge{background:var(--panel2);border-radius:12px;padding:8px 16px;margin:12px 0}
@@ -107,6 +131,11 @@
         <button id="sndOn" aria-pressed="true">🔊 On</button>
         <button id="sndOff" aria-pressed="false">🔇 Off</button>
       </div>
+      <label>Your phone — the game models it</label>
+      <div class="seg" role="group" aria-label="Phone type">
+        <button id="phIos" aria-pressed="true">📱 iPhone</button>
+        <button id="phAndroid" aria-pressed="false">🤖 Android</button>
+      </div>
       <div class="btn-row">
         <button class="btn" id="startBtn">▶ Start the week</button>
         <button class="btn secondary hidden" id="resetBtn">Start over</button>
@@ -121,9 +150,10 @@
       <strong>📱 Your phone</strong>
       <button class="sound-btn" id="soundBtn" aria-pressed="true">🔊 Sound: on</button>
     </div>
-    <div class="phone">
+    <div class="phone os-ios" id="phoneEl">
       <div class="statusbar">
         <span id="sbDay">Mon</span>
+        <span class="island" aria-hidden="true"></span>
         <span class="meters">
           <span class="meter" title="How Casey is doing">❤️ Casey <b id="sbHeart">5</b></span>
           <span class="meter" title="How much people trust your word">🤝 Trust <b id="sbTrust">5</b></span>
@@ -132,6 +162,8 @@
       </div>
       <div id="phoneBody"></div>
       <button class="advance" id="advanceBtn">▼ Tap to continue</button>
+      <div class="homebar" aria-hidden="true"></div>
+      <div class="androidnav" aria-hidden="true"><span>◁</span><span>○</span><span>▢</span></div>
     </div>
     <p class="muted" style="text-align:center">Choices can't be undone — the chat moves on, like real life. Read first, tap second.</p>
   </section>
@@ -210,7 +242,7 @@ const MODPOSTS = [
 ];
 
 /* ============ THE WEEK — story data ============
-   Node types: {m,t} message · {sys} system line · {term,pre} Coach D definition card ·
+   Node types: {m,t} message · {sys} system line · {term,pre} Field Guide definition card ·
    {c:[choices]} · {a:"screenshot"|"report"|"moderate"} · {post:{...}} feed post ·
    {cond:"flag"|"!flag"} gate a node on a story flag. Choice: {t, fx:{h,t}, set:{}, toast, reply:[nodes]} */
 const STORY = [
@@ -219,12 +251,12 @@ const STORY = [
     { sys:"Monday · 8:02 AM" },
     { m:"Sam", t:"did everyone do the science homework" },
     { m:"Jordan", t:"there was homework??" },
-    { m:"Riley", t:"📸 [photo: Casey's lunch tray — Casey mid-bite, not posing, tray piled high]\nlook at this 😭 day 1 of casey eating like a raccoon" },
+    { m:"Riley", photo:"assets/lunch-tray.jpg", alt:"Casey's lunch tray, piled absurdly high: a mountain of fries, a burger, three milk cartons, two desserts, a pizza slice and an apple on top", t:"look at casey's tray 😭 day 1 of casey eating like a raccoon" },
     { m:"Sam", t:"lol" },
     { m:"Casey", t:"haha. very funny. delete it?" },
     { m:"Riley", t:"it's just a joke relax" },
     { c:[
-      { t:"😂😂😂", fx:{h:-2,t:0}, toast:"Casey saw your reaction.", reply:[
+      { t:"😂😂😂", fx:{h:-2,t:0}, set:{laughed1:true}, toast:"Casey saw your reaction.", reply:[
         { m:"Riley", t:"SEE casey, everyone's laughing 😂" },
         { sys:"Casey stopped replying." } ] },
       { t:"Say nothing — keep scrolling", fx:{h:-1,t:0}, toast:"You said nothing. The chat moved on. Casey didn't.", reply:[
@@ -238,7 +270,7 @@ const STORY = [
         { sys:"— private message —" },
         { m:"Casey", t:"…thanks, {name}. pls don't make it a big thing" } ] }
     ]},
-    { term:"Bystander", pre:"Coach D slides into your DMs, {name}: there's a word for watching it happen and staying out of it —" },
+    { term:"Bystander", pre:"The Field Guide has a word for watching it happen and staying out of it, {name} —" },
     { term:"Upstander", pre:"— and a word for the opposite. This whole week is about the difference:" },
     { m:"Riley", t:"whatever. see everyone at lunch" },
     { sys:"Monday, done. The photo is still up." }
@@ -247,11 +279,11 @@ const STORY = [
 { day:"Tuesday", clock:"7:15 AM", title:"It Spreads", scenes:[
   { app:"📱 PicFeed", sub:"your feed · Tuesday morning", nodes:[
     { sys:"Tuesday · 7:15 AM — the photo escaped the chat overnight" },
-    { post:{ src:"@riley.k · PicFeed · posted last night", txt:"📸 [a screenshot of a PRIVATE message from Casey: “please don't post that photo of me. I look awful in it and I'm already having the worst week”]\n\nriley's caption: “she's SO dramatic lol”", meta:["♥ 212","💬 47 comments","↻ 89 shares"] } },
+    { post:{ src:"@riley.k · PicFeed · posted last night", sshot:{ from:"Casey — a PRIVATE message, screenshotted", text:"please don't post that photo of me. I look awful in it and I'm already having the worst week" }, txt:"riley's caption: “she's SO dramatic lol”", meta:["♥ 212","💬 47 comments","↻ 89 shares"] } },
     { sys:"A private message, posted publicly, for laughs." },
-    { term:"Doxing", pre:"Coach D: there's a word for posting someone's private information publicly to harm them —" },
+    { term:"Doxing", pre:"The Field Guide has a word for posting someone's private information publicly to harm them —" },
     { a:"screenshot", label:"📸 Save a screenshot of this post first", set:{evidence:true}, toast:"📸 Saved. Posts get deleted — evidence doesn't." },
-    { term:"Report", pre:"Coach D: now use the platform. There's a word for what you're about to do —" },
+    { term:"Report", pre:"Now use the platform. The Field Guide has a word for what you're about to do —" },
     { a:"report" },
     { c:[
       { t:"Comment on the post: “this is a private screenshot. take it down.”", fx:{h:1,t:1}, reply:[
@@ -274,15 +306,24 @@ const STORY = [
         { m:"Riley", t:"you REPORTED me??" },
         { m:"Sam", t:"good. it should come down" } ] },
       { t:"Say nothing", fx:{h:-1,t:0}, reply:[ { sys:"The chat goes quiet. Quiet is also an answer." } ] },
-      { t:"it's kinda funny tho ngl", fx:{h:-2,t:-1}, reply:[
+      { t:"it's kinda funny tho ngl", fx:{h:-2,t:-1}, set:{laughed2:true}, reply:[
         { m:"Riley", t:"SEE?? funny" },
         { sys:"Casey is in this chat. Casey read that." } ] }
     ]},
-    { term:"Cyberbullying", pre:"Coach D: one joke is one thing. A photo, then a screenshot, then a feed post, day after day — that has a name too:" },
+    { term:"Cyberbullying", pre:"One joke is one thing. A photo, then a screenshot, then a feed post, day after day — the Field Guide has a name for that too:" },
     { sys:"Tuesday, done. Casey's post count today: zero. Casey has gone quiet." }
   ]}
 ]},
 { day:"Wednesday", clock:"9:47 PM", title:"The Post", scenes:[
+  { app:"📷 Photos", sub:"your camera roll · Wednesday afternoon", clock:"3:40 PM", nodes:[
+    { sys:"Wednesday · 3:40 PM — your camera roll" },
+    { gallery:true },
+    { sys:"Riley has been texting about the screenshot all day: “delete it. please. it's not even a big deal.”" },
+    { c:[
+      { t:"Keep the screenshot — it might matter", fx:{h:0,t:1}, reply:[ { sys:"Kept. Some things you hold onto because they prove what happened." } ] },
+      { t:"Delete it — Riley asked, and it's not my fight", fx:{h:-1,t:-1}, set:{evidence:false, deletedEvidence:true}, reply:[ { sys:"Deleted. Gone. That's the thing about deleting evidence — it's just… gone." } ] }
+    ]}
+  ]},
   { app:"📱 PicFeed", sub:"Wednesday night", nodes:[
     { sys:"Wednesday · 9:47 PM" },
     { post:{ src:"@casey.m · PicFeed · just now", txt:"honestly everyone would be better off if I just wasn't here anymore. don't worry about me. you'll all forget by monday anyway.", meta:["♥ 3","💬 1 comment"] } },
@@ -337,6 +378,8 @@ const STORY = [
   { app:"💬 Squad Chat", sub:"Thursday lunch", nodes:[
     { m:"Sam", t:"I laughed at that photo monday. I keep thinking about it" },
     { cond:"pushedBack", m:"Sam", t:"{name} you were right on monday btw. should've backed you up" },
+    { cond:"laughed1", m:"Sam", t:"{name}, you laughed on monday too. I did too — it's been bugging me all week" },
+    { cond:"laughed2", m:"Jordan", t:"and tuesday some of us said it was funny. it wasn't" },
     { m:"Jordan", t:"same. it wasn't even funny. I just… laughed because everyone did" },
     { m:"Riley", t:"…I didn't think it would go that far" },
     { c:[
@@ -376,7 +419,7 @@ const STORY = [
       { t:"❤️ (just react)", fx:{h:0,t:0}, reply:[ { sys:"Sometimes a reaction is enough. The rule stands." } ] }
     ]},
     { sys:"Friday, done. One week, over." },
-    { sys:"Coach D has one last message for you — it's on the next screen." }
+    { sys:"One last thing — the Upstander Code is waiting on the next screen." }
   ]}
 ]}
 ];
@@ -410,7 +453,7 @@ const Snd = {
 const SAVE_KEY="upstanderGameV3";
 let S=null;
 function freshState(){ return { name:"", textSize:"std", sound:true, startedAt:null, finishedAt:null,
-  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null }; }
+  day:0, scene:0, node:0, shown:[], dayDone:false, flags:{}, heart:5, trust:5, log:[], guide:[], report:null, mod:null, cruel:0, fastPicks:0, choiceAt:0, phone:"ios", view:"home" }; }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){ try{ const raw=localStorage.getItem(SAVE_KEY); if(!raw) return freshState(); const f=freshState(); const d=JSON.parse(raw); const out=Object.assign(f,d); out.flags=d.flags||{}; out.shown=d.shown||[]; out.log=d.log||[]; out.guide=d.guide||[]; return out; }catch(e){ return freshState(); } }
 S=load();
@@ -428,30 +471,33 @@ function curDay(){ return STORY[S.day]; }
 function curScene(){ return curDay().scenes[S.scene]; }
 function curNode(){ const sc=curScene(); return sc? sc.nodes[S.node] : null; }
 function itemHTML(it){
-  if(it.k==="msg") return `<div class="msg"><div class="from">${esc(it.who)}</div>${fill(it.text)}</div>`;
+  if(it.k==="msg") return `<div class="msg"><div class="from">${esc(it.who)}</div>${it.photo? `<img class="chatphoto" src="${esc(it.photo)}" alt="${esc(it.alt||"")}">` : ""}${fill(it.text)}</div>`;
   if(it.k==="me") return `<div class="msg me"><div class="from">You</div>${fill(it.text)}</div>`;
   if(it.k==="sys") return `<div class="msg sys">${fill(it.text)}</div>`;
-  if(it.k==="term") return `<div class="msg coach"><div class="from">📘 COACH D — WORD OF THE WEEK</div>${fill(it.pre||"")}<br><strong>${esc(it.word)}:</strong> ${esc(TERMS[it.word])}</div>`;
-  if(it.k==="post") return `<div class="post"><div class="src">${esc(it.src)}</div><div class="txt">${fill(it.txt)}</div><div class="meta">${it.meta.map(m=>`<span>${esc(m)}</span>`).join("")}</div></div>`;
+  if(it.k==="term") return `<div class="msg coach"><div class="from">📘 FIELD GUIDE — WORD OF THE WEEK</div>${fill(it.pre||"")}<br><strong>${esc(it.word)}:</strong> ${esc(TERMS[it.word])}</div>`;
+  if(it.k==="post") return `<div class="post"><div class="src">${esc(it.src)}</div>${it.sshot? `<div class="sshot"><div class="sshot-head">📩 ${esc(it.sshot.from)}</div><span class="sshot-bubble">${esc(it.sshot.text)}</span></div>` : ""}<div class="txt">${fill(it.txt)}</div><div class="meta">${it.meta.map(m=>`<span>${esc(m)}</span>`).join("")}</div></div>`;
   if(it.k==="note") return `<div class="toast">${fill(it.text)}</div>`;
+  if(it.k==="gallery") return `<div class="gal"><img src="assets/lunch-tray.jpg" alt="The lunch tray photo from Monday">${S.flags.evidence? `<div class="sshot"><div class="sshot-head">📩 Screenshot — Casey's private message (saved Tuesday)</div><span class="sshot-bubble">please don't post that photo of me. I look awful in it and I'm already having the worst week</span></div>` : `<div class="sshot"><div class="sshot-head">Screenshot</div><span class="sshot-bubble">Deleted — nothing here.</span></div>`}</div>`;
+  if(it.k==="mirror") return `<div class="msg coach"><div class="from">⏪ THROUGH CASEY'S EYES</div>Casey didn't choose the photo, the screenshot, or the comments. Casey just had lunch.<br><br>${(S.flags.laughed1||S.flags.laughed2)? "And when it started, one of the people laughing was you. Casey saw your name in that chat." : "And when it happened, the people who could have said something… didn't. From where Casey sits, silence sounds like agreement."}<br><br>The week isn't over. Casey still needs someone in it.</div>`;
+  if(it.k==="slow") return `<div class="msg coach"><div class="from">⏸ SLOW DOWN</div>You're tapping through fast. These aren't quiz questions — every one of them lands on a person, and real life has no rewind button. Read the next one before you tap it.</div>`;
   return "";
 }
+const APPS = [
+  { id:"messages", e:"💬", n:"Messages" }, { id:"picfeed", e:"🌅", n:"PicFeed" },
+  { id:"photos", e:"📷", n:"Photos" }, { id:"mail", e:"✉️", n:"School Mail" }, { id:"guide", e:"📘", n:"Field Guide" }
+];
+function appIdOf(scene){ if(!scene) return "messages"; if(/PicFeed|Safety/.test(scene.app)) return "picfeed"; if(/Mail/.test(scene.app)) return "mail"; if(/Photos/.test(scene.app)) return "photos"; return "messages"; }
 function render(){
   const d=curDay();
+  $("phoneEl").className="phone os-"+(S.phone||"ios");
   $("sbDay").textContent=d.day.slice(0,3);
-  $("sbClock").textContent=d.clock;
   $("sbHeart").textContent=S.heart;
   $("sbTrust").textContent=S.trust;
-  const body=$("phoneBody");
-  if(S.dayDone){
-    const next=STORY[S.day+1];
-    body.innerHTML=`<div class="thread"><div class="msg sys">— ${d.day} is over —</div>
-      <div class="msg coach"><div class="from">📘 COACH D</div>${next? `Rest up, ${esc((S.name||"friend").split(" ")[0])}. Tomorrow: <strong>${esc(next.title)}</strong>.` : "One day left in the week. Finish it like an upstander."}</div></div>`;
-    $("advanceBtn").textContent = next? `▶ Begin ${next.day} — ${next.title}` : "▶ Finish the week";
-    $("advanceBtn").disabled=false;
-    return;
-  }
+  if(S.dayDone || S.view==="home"){ renderHome(); return; }
+  if(S.view==="peekPhotos"){ renderPeekPhotos(); return; }
   const sc=curScene();
+  $("sbClock").textContent=(sc&&sc.clock)||d.clock;
+  const body=$("phoneBody");
   let html=`<div class="apphead"><div><div class="who">${esc(sc.app)}</div><div class="sub">${esc(sc.sub)}</div></div></div><div class="thread">`;
   html+=S.shown.map(itemHTML).join("");
   html+=`</div><div id="interact"></div>`;
@@ -461,13 +507,43 @@ function render(){
   if(node && node.c){ renderChoices(inter, node); $("advanceBtn").disabled=true; $("advanceBtn").textContent="▲ Pick what you do"; }
   else if(node && node.a){ renderAction(inter, node); $("advanceBtn").disabled=true; $("advanceBtn").textContent="▲ Do the thing above first"; }
   else { $("advanceBtn").disabled=false; $("advanceBtn").textContent="▼ Tap to continue"; }
+  $("advanceBtn").classList.remove("hidden");
   const th=body.querySelector(".thread"); if(th) th.scrollTop=th.scrollHeight;
 }
+function renderHome(){
+  const d=curDay(), next=STORY[S.day+1];
+  $("sbClock").textContent=d.clock;
+  const badgeApp = S.dayDone? null : appIdOf(curScene());
+  $("phoneBody").innerHTML=`<div class="homewrap">
+    <div class="daybanner"><strong>${esc(d.day)} — ${esc(d.title)}</strong><br><span>${S.dayDone? "Day complete. When you're ready, begin the next day below." : "Something is happening on your phone. Tap the app with the red badge."}</span></div>
+    <div class="apps">${APPS.map(a=>`<button class="appicon" data-app="${a.id}"><span class="ai-emoji">${a.e}</span><span class="aname">${a.n}</span>${a.id===badgeApp? '<span class="badge">1</span>' : ""}</button>`).join("")}</div>
+    <p class="homenote" id="homeNote"></p></div>`;
+  const adv=$("advanceBtn");
+  if(S.dayDone){ adv.classList.remove("hidden"); adv.disabled=false; adv.textContent = next? `▶ Begin ${next.day} — ${next.title}` : "▶ Finish the week"; }
+  else adv.classList.add("hidden");
+  document.querySelectorAll("[data-app]").forEach(b=>b.addEventListener("click",()=>{
+    const id=b.dataset.app; Snd.click();
+    if(id==="guide"){ const g=$("guideBtn"); if(g) g.click(); return; }
+    if(S.dayDone) return;
+    if(id===badgeApp){ S.view="app"; save(); render(); }
+    else if(id==="photos"){ S.view="peekPhotos"; save(); render(); }
+    else { const n=$("homeNote"); if(n) n.textContent=`Nothing new in ${b.textContent.trim()} right now — follow the red badge.`; }
+  }));
+}
+function renderPeekPhotos(){
+  $("sbClock").textContent=curDay().clock;
+  $("phoneBody").innerHTML=`<div class="apphead"><button class="pbtn" id="peekBack">‹ Home</button><div><div class="who">📷 Photos</div><div class="sub">your camera roll</div></div></div>
+    ${itemHTML({k:"gallery"})}
+    <p class="muted" style="padding:0 14px 14px">${S.flags.evidence? "That screenshot is your evidence. It only exists because you saved it." : "Photos you save live here."}</p>`;
+  $("advanceBtn").classList.add("hidden");
+  $("peekBack").addEventListener("click",()=>{ S.view="home"; save(); Snd.click(); render(); });
+}
 function pushNodeAsItem(node){
-  if(node.m) S.shown.push({k:"msg", who:node.m, text:node.t});
+  if(node.m) S.shown.push({k:"msg", who:node.m, text:node.t, photo:node.photo||null, alt:node.alt||""});
   else if(node.sys) S.shown.push({k:"sys", text:node.sys});
   else if(node.term){ S.shown.push({k:"term", word:node.term, pre:node.pre||""}); if(!S.guide.includes(node.term)) S.guide.push(node.term); }
-  else if(node.post) S.shown.push({k:"post", src:node.post.src, txt:node.post.txt, meta:node.post.meta});
+  else if(node.gallery) S.shown.push({k:"gallery"});
+  else if(node.post) S.shown.push({k:"post", src:node.post.src, txt:node.post.txt, meta:node.post.meta, sshot:node.post.sshot||null});
 }
 function advance(){
   if(S.dayDone){ nextDay(); return; }
@@ -479,29 +555,34 @@ function advance(){
   S.node++; save(); Snd.ding(); render();
 }
 function endScene(){
-  S.scene++; S.node=0; S.shown=[];
+  S.scene++; S.node=0; S.shown=[]; S.view="home";
   if(S.scene>=curDay().scenes.length){ S.dayDone=true; }
   save(); render();
 }
 function nextDay(){
   if(S.day+1>=STORY.length){ finishGame(); return; }
-  S.day++; S.scene=0; S.node=0; S.shown=[]; S.dayDone=false;
+  S.day++; S.scene=0; S.node=0; S.shown=[]; S.dayDone=false; S.view="home";
   save(); Snd.good(); render();
 }
 $("advanceBtn").addEventListener("click",()=>{ Snd.click(); advance(); });
 
 /* ============ CHOICES ============ */
 function renderChoices(el, node){
+  S.choiceAt=Date.now();
   el.innerHTML=`<div class="choices">${node.c.map((o,i)=>`<button class="choice" data-ch="${i}">${fill(o.t)}</button>`).join("")}</div>`;
   el.querySelectorAll("[data-ch]").forEach(b=>b.addEventListener("click",()=>{
     const o=node.c[+b.dataset.ch];
     Snd.send();
     if(o.fx){ S.heart=clamp(S.heart+(o.fx.h||0)); S.trust=clamp(S.trust+(o.fx.t||0)); }
     if(o.set) Object.assign(S.flags, o.set);
+    if(o.fx && o.fx.h<0) S.cruel=(S.cruel||0)+1;
+    S.fastPicks = (S.choiceAt && Date.now()-S.choiceAt<1500)? (S.fastPicks||0)+1 : 0;
     S.shown.push({k:"me", text:o.t});
     S.log.push({ day:curDay().day, choice:o.t });
     (o.reply||[]).forEach(r=>{ if(!r.cond || evalCond(r.cond)) pushNodeAsItem(r); });
     if(o.toast) S.shown.push({k:"note", text:o.toast});
+    if(S.cruel>=2 && !S.flags.mirrorShown){ S.flags.mirrorShown=true; S.shown.push({k:"mirror"}); }
+    else if(S.fastPicks>=3 && !S.flags.slowShown){ S.flags.slowShown=true; S.fastPicks=0; S.shown.push({k:"slow"}); }
     S.node++; save(); render(); advance();
   }));
 }
@@ -582,22 +663,27 @@ function applySettings(){
   $("tsStd").setAttribute("aria-pressed", S.textSize==="std"); $("tsLarge").setAttribute("aria-pressed", S.textSize==="large");
   $("sndOn").setAttribute("aria-pressed", S.sound); $("sndOff").setAttribute("aria-pressed", !S.sound);
   $("soundBtn").textContent=S.sound? "🔊 Sound: on":"🔇 Sound: off";
+  $("phIos").setAttribute("aria-pressed", S.phone!=="android"); $("phAndroid").setAttribute("aria-pressed", S.phone==="android");
+  $("phoneEl").className="phone os-"+(S.phone||"ios");
   $("soundBtn").setAttribute("aria-pressed", S.sound);
   Snd.setOn(S.sound);
 }
 function setSound(v){ S.sound=v; applySettings(); save(); if(v){ Snd.ensure(); Snd.click(); } }
+function setPhone(p){ S.phone=p; applySettings(); save(); Snd.click(); render(); }
+$("phIos").addEventListener("click",()=>setPhone("ios"));
+$("phAndroid").addEventListener("click",()=>setPhone("android"));
 $("soundBtn").addEventListener("click",()=>setSound(!S.sound));
 $("sndOn").addEventListener("click",()=>setSound(true));
 $("sndOff").addEventListener("click",()=>setSound(false));
 $("tsStd").addEventListener("click",()=>{ S.textSize="std"; applySettings(); save(); Snd.click(); });
 $("tsLarge").addEventListener("click",()=>{ S.textSize="large"; applySettings(); save(); Snd.click(); });
 $("teamName").addEventListener("input",e=>{ S.name=e.target.value; save(); });
-$("startBtn").addEventListener("click",()=>{ if(!S.startedAt) S.startedAt=Date.now(); save(); Snd.ensure(); Snd.startMusic(); show("screenPhone"); render(); });
+$("startBtn").addEventListener("click",()=>{ if(!S.startedAt) S.startedAt=Date.now(); S.view="home"; save(); Snd.ensure(); Snd.startMusic(); show("screenPhone"); render(); });
 $("resetBtn").addEventListener("click",()=>{ if(confirm("Start the week over? This clears all progress.")){ localStorage.removeItem(SAVE_KEY); location.reload(); } });
-// Field Guide (Coach D's word list) — built once, lives under the phone
+// Field Guide (the word list) — built once, lives under the phone
 (function(){
   const wrap=document.querySelector(".wrap");
-  const btn=document.createElement("button"); btn.className="btn secondary"; btn.id="guideBtn"; btn.style.cssText="width:100%;margin-top:4px"; btn.textContent="📘 Field Guide — Coach D's words";
+  const btn=document.createElement("button"); btn.className="btn secondary"; btn.id="guideBtn"; btn.style.cssText="width:100%;margin-top:4px"; btn.textContent="📘 Field Guide — the words that matter";
   const panel=document.createElement("div"); panel.id="guidePanel"; panel.className="card hidden";
   panel.innerHTML=`<h2>📘 Field Guide</h2><div id="guideList"></div>`;
   wrap.appendChild(btn); wrap.appendChild(panel);
@@ -605,7 +691,7 @@ $("resetBtn").addEventListener("click",()=>{ if(confirm("Start the week over? Th
     panel.classList.toggle("hidden");
     $("guideList").innerHTML=Object.keys(TERMS).map(w=> S.guide.includes(w)
       ? `<div class="guideitem"><b>${esc(w)}</b> — ${esc(TERMS[w])}</div>`
-      : `<div class="guideitem locked">🔒 <b>???</b> — Coach D hasn't taught this word yet. Keep playing.</div>`).join("");
+      : `<div class="guideitem locked">🔒 <b>???</b> — not unlocked yet. Keep playing.</div>`).join("");
     Snd.click();
   });
 })();
