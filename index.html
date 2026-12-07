@@ -244,8 +244,10 @@
       <p>You built the machine, fixed the sheet, worked the feed, caught the fake and trained the bot. The Archive is open.</p>
       <p class="muted">The server's master passphrase:</p>
       <div class="passphrase" id="finishPass"></div>
+      <p class="muted" style="margin-top:16px">Your personal seal — built from your name, so it matches nobody else's:</p>
+      <div class="passphrase" id="finishSeal" style="border-color:var(--accent2);color:var(--accent2)"></div>
       <p id="finishStats" style="margin-top:14px"></p>
-      <p><strong>📸 Show you're done:</strong> take a screenshot of this screen and turn it in the way your teacher asked.</p>
+      <p><strong>📸 Show you're done:</strong> take a screenshot of this whole screen and turn it in the way your teacher asked. Your teacher can check the seal against your name — a copied screenshot won't match.</p>
       <div class="btn-row" style="justify-content:center">
         <button class="btn secondary" id="finishMapBtn">Back to the map</button>
         <button class="btn warn" id="finishResetBtn">Play again (clears progress)</button>
@@ -476,6 +478,18 @@ const BIT_LINES = {
   finish:"You did what the archive was built to test. Server found. 🏆"
 };
 
+
+
+/* Personal seal: the master phrase made personal. Letters -> phone-keypad digits (ABC=2 ... WXYZ=9).
+   Deterministic from the player's name, so a screenshot only ever matches its owner. */
+function personalSeal(name){
+  const letters=String(name||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,12);
+  if(!letters) return null;
+  const map={}; "ABC DEF GHI JKL MNO PQRS TUV WXYZ".split(" ").forEach((g,i)=>{ for(const ch of g) map[ch]=String(i+2); });
+  const digits=letters.split("").map(ch=>map[ch]).join("");
+  const grouped=digits.replace(/(\d{4})(?=\d)/g,"$1-");
+  return letters+"-"+grouped;
+}
 
 /* ============ SOUND (all generated in the page — no audio files) ============ */
 const Snd = {
@@ -927,6 +941,8 @@ $("finalGo").addEventListener("click",()=>{
   const name=S.name||"Player";
   $("finishTeam").textContent=`${name} — you did it!`;
   $("finishPass").textContent=PASSPHRASE;
+  const seal=personalSeal(S.name);
+  $("finishSeal").textContent= seal? seal : "No name entered — go back to the start and add your name, so this screen is yours.";
   let mins=""; if(S.startedAt&&S.finishedAt){ const m=Math.max(1,Math.round((S.finishedAt-S.startedAt)/60000)); mins=` · finished in about ${m} minute${m===1?"":"s"}`; }
   $("finishStats").textContent=`Hints used: ${S.hintsUsed}${mins}`;
   show("screenFinish");

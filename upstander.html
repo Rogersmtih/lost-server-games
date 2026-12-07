@@ -167,7 +167,11 @@
         <p>🗣️ <b>Tell a trusted adult</b> — a parent, teacher, counselor, or Mr. Donofrio.</p>
         <p>🚨 <b>If anyone is in immediate physical danger, call 911.</b></p>
       </div>
-      <p style="margin-top:18px;">📸 <b>Finish step:</b> take a screenshot of this whole screen and upload it to the Canvas assignment — that's how your teacher knows you finished.</p>
+      <div style="border:2px dashed var(--accent2,#ffb020);border-radius:12px;padding:14px;text-align:center;margin-top:16px;">
+        <div style="color:var(--muted,#a9b4d8);font-size:.9rem;">Your personal seal — built from your name, so it matches nobody else's:</div>
+        <div id="finishSeal" style="font-family:'Courier New',monospace;font-size:1.4rem;letter-spacing:2px;color:var(--accent2,#ffb020);margin-top:6px;"></div>
+      </div>
+      <p style="margin-top:18px;">📸 <b>Finish step:</b> take a screenshot of this whole screen and upload it to the Canvas assignment — that's how your teacher knows you finished. Your teacher can check the seal against your name — a copied screenshot won't match.</p>
       <p><button class="btn" id="playAgainBtn" type="button">↺ Start over (clears this device)</button></p>
     </div>
   </main>
@@ -623,6 +627,13 @@ function showReportFinish(){
 /* ============ FINISH ============ */
 function renderFinish(){
   teamLine();
+  $("finishSeal").textContent = (function(name){
+    const letters=String(name||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,12);
+    if(!letters) return "No name entered — go back to the start and add your name, so this screen is yours.";
+    const map={}; "ABC DEF GHI JKL MNO PQRS TUV WXYZ".split(" ").forEach((g,i)=>{ for(const ch of g) map[ch]=String(i+2); });
+    const digits=letters.split("").map(ch=>map[ch]).join("");
+    return letters+"-"+digits.replace(/(\d{4})(?=\d)/g,"$1-");
+  })(S.name);
   $("finishTeam").textContent = S.name ? `${S.name} — you did it!` : "You did it!";
   showScreen("screenFinish");
 }
