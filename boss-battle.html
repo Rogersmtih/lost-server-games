@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boss Battle — Class vs Class</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#151b31; --panel2:#1c2440; --line:#2b3557;
+    --text:#eef1ff; --muted:#9aa5c9;
+    --a:#38bdf8; --b:#fb923c;
+    --boss:#a78bfa; --danger:#f87171; --good:#4ade80; --gold:#facc15;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow-x:hidden;
+  }
+  button{font-family:inherit; cursor:pointer;}
+  .wrap{max-width:1500px; margin:0 auto; padding:14px 18px 22px;}
+
+  /* ---------- header ---------- */
+  header{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  header h1{font-size:30px; letter-spacing:2px; font-weight:800;}
+  header h1 .vs{color:var(--gold);}
+  header .sub{color:var(--muted); font-size:15px;}
+  header .spacer{flex:1;}
+  .hbtn{background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:10px; padding:9px 14px; font-size:15px;}
+  .hbtn:hover{border-color:var(--muted);}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid; grid-template-columns: 1.25fr 1fr; gap:16px; margin-top:14px;}
+  @media (max-width:900px){ .grid{grid-template-columns:1fr;} }
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px;}
+
+  /* ---------- boss ---------- */
+  .boss-head{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;}
+  .boss-name{font-size:34px; font-weight:800;}
+  .boss-num{color:var(--muted); font-size:16px;}
+  .boss-status{margin-left:auto; font-size:17px; font-weight:700; min-height:24px;}
+  .boss-status.warn{color:var(--gold);}
+  .boss-status.enraged{color:var(--danger);}
+  .boss-stage{display:flex; justify-content:center; padding:6px 0 2px;}
+  .boss-stage.shake{animation:shake .45s linear;}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)} 15%{transform:translateX(-9px)} 30%{transform:translateX(8px)}
+    45%{transform:translateX(-7px)} 60%{transform:translateX(6px)} 75%{transform:translateX(-4px)}
+  }
+  .hpbar{height:38px; background:#0a0e1c; border:2px solid var(--line); border-radius:12px; overflow:hidden; position:relative;}
+  .hpfill{height:100%; background:linear-gradient(90deg,#7c3aed,var(--boss)); transition:width .5s ease;}
+  .hpbar.low .hpfill{background:linear-gradient(90deg,#b91c1c,var(--danger));}
+  .hptext{text-align:center; font-size:20px; font-weight:700; margin-top:6px;}
+  .hptext small{color:var(--muted); font-weight:400;}
+  .floater{position:absolute; font-size:30px; font-weight:800; pointer-events:none;
+    animation:floatup 1.1s ease-out forwards; text-shadow:0 2px 8px #000;}
+  @keyframes floatup{from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-64px)}}
+  .boss-wrap{position:relative;}
+
+  /* ---------- scoreboard ---------- */
+  .score-title{font-size:19px; font-weight:800; letter-spacing:1px; margin-bottom:10px;}
+  .racebar{display:flex; height:30px; border-radius:9px; overflow:hidden; border:2px solid var(--line); background:#0a0e1c;}
+  .racebar .ra{background:var(--a); transition:width .5s ease;}
+  .racebar .rb{background:var(--b); transition:width .5s ease;}
+  .race-labels{display:flex; justify-content:space-between; font-size:14px; color:var(--muted); margin-top:4px;}
+  .classes{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;}
+  .class-card{border:2px solid var(--line); border-radius:14px; padding:12px 14px; background:var(--panel2);}
+  .class-card.activeA{border-color:var(--a); box-shadow:0 0 0 2px rgba(56,189,248,.35);}
+  .class-card.activeB{border-color:var(--b); box-shadow:0 0 0 2px rgba(251,146,60,.35);}
+  .class-name{font-size:23px; font-weight:800;}
+  .class-name .dot{display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:8px;}
+  .big-dmg{font-size:40px; font-weight:800; line-height:1.05;}
+  .big-dmg small{font-size:15px; color:var(--muted); font-weight:400;}
+  .stat-row{display:flex; gap:14px; flex-wrap:wrap; font-size:15px; color:var(--muted); margin-top:6px;}
+  .stat-row b{color:var(--text);}
+  .pips{display:inline-flex; gap:5px; vertical-align:middle;}
+  .pip{width:17px; height:17px; border-radius:5px 5px 9px 9px; background:var(--good); display:inline-block;}
+  .pip.gone{background:#39415f;}
+  .last-session{font-size:13.5px; color:var(--muted); margin-top:8px; border-top:1px dashed var(--line); padding-top:7px; min-height:34px;}
+
+  /* ---------- feed ---------- */
+  .feed{margin-top:16px;}
+  .feed h3{font-size:16px; letter-spacing:1px; margin-bottom:8px;}
+  .feed ul{list-style:none;}
+  .feed li{padding:6px 10px; border-left:4px solid var(--line); background:var(--panel2);
+    border-radius:0 8px 8px 0; margin-bottom:5px; font-size:15px;}
+  .feed li.fa{border-left-color:var(--a);}
+  .feed li.fb{border-left-color:var(--b);}
+  .feed li.fgold{border-left-color:var(--gold);}
+  .feed li.fred{border-left-color:var(--danger);}
+  .feed .when{color:var(--muted); font-size:12.5px; margin-right:8px;}
+
+  /* ---------- controls ---------- */
+  .controls{margin-top:16px; display:flex; flex-wrap:wrap; gap:10px; align-items:stretch;}
+  .pick{flex:1; min-width:170px; border:2px solid var(--line); background:var(--panel2); color:var(--text);
+    border-radius:14px; padding:12px; font-size:20px; font-weight:800;}
+  .pick small{display:block; font-size:13px; color:var(--muted); font-weight:400; margin-top:2px;}
+  .pick.selA{border-color:var(--a); background:rgba(56,189,248,.14);}
+  .pick.selB{border-color:var(--b); background:rgba(251,146,60,.14);}
+  .ctl{display:flex; flex-direction:column; gap:8px; min-width:210px;}
+  .ctl button{border-radius:12px; border:1px solid var(--line); padding:11px 14px; font-size:17px; font-weight:700;}
+  .go{background:var(--good); color:#06280f; border:none;}
+  .go.pause{background:var(--gold); color:#3a2c00;}
+  .endb{background:var(--panel2); color:var(--text);}
+  .loudb{background:#3a1620; color:#fecaca; border-color:#7f1d1d;}
+  .session-info{display:flex; flex-direction:column; justify-content:center; gap:5px; min-width:230px;
+    background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:10px 14px;}
+  .session-info .t{font-size:26px; font-weight:800;}
+  .mini{font-size:13px; color:var(--muted);}
+  .minibar{height:9px; background:#0a0e1c; border-radius:5px; overflow:hidden; border:1px solid var(--line);}
+  .minibar > div{height:100%; background:var(--good); transition:width .3s linear;}
+  .minibar.crit > div{background:var(--gold);}
+
+  /* ---------- teacher strip ---------- */
+  .teacher{margin-top:14px; background:var(--panel); border:1px dashed var(--line); border-radius:14px;
+    padding:10px 14px; display:flex; flex-wrap:wrap; gap:16px; align-items:center;}
+  .teacher .lbl{font-size:13px; color:var(--muted); letter-spacing:1px; font-weight:700;}
+  .levelwrap{display:flex; align-items:center; gap:9px;}
+  .levelbar{width:170px; height:13px; background:#0a0e1c; border:1px solid var(--line); border-radius:6px; position:relative; overflow:hidden;}
+  .levelfill{height:100%; background:var(--good); width:0%;}
+  .levelmark{position:absolute; top:-2px; bottom:-2px; width:3px; background:var(--danger);}
+  input[type=range]{width:150px;}
+  .teacher button{background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:8px; padding:6px 11px; font-size:14px;}
+
+  /* ---------- banner ---------- */
+  .banner{position:fixed; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(4,6,14,.82); z-index:50; text-align:center; padding:20px;}
+  .banner.show{display:flex;}
+  .banner .box{background:var(--panel); border:3px solid var(--gold); border-radius:22px; padding:34px 44px; max-width:640px;}
+  .banner h2{font-size:44px; margin-bottom:8px;}
+  .banner p{font-size:19px; color:var(--muted);}
+  .banner button{margin-top:18px; background:var(--gold); color:#3a2c00; border:none;
+    font-size:18px; font-weight:800; border-radius:12px; padding:12px 26px;}
+
+  /* ---------- settings ---------- */
+  .modal{position:fixed; inset:0; display:none; align-items:flex-start; justify-content:center;
+    background:rgba(4,6,14,.75); z-index:60; overflow-y:auto; padding:26px 14px;}
+  .modal.show{display:flex;}
+  .modal .box{background:var(--panel); border:1px solid var(--line); border-radius:18px;
+    padding:22px; width:560px; max-width:100%;}
+  .modal h2{font-size:23px; margin-bottom:12px;}
+  .modal label{display:block; font-size:14px; color:var(--muted); margin:11px 0 4px;}
+  .modal input[type=text], .modal input[type=number]{
+    width:100%; background:#0a0e1c; color:var(--text); border:1px solid var(--line);
+    border-radius:9px; padding:9px 11px; font-size:16px;}
+  .modal .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .modal .btns{display:flex; flex-wrap:wrap; gap:9px; margin-top:18px;}
+  .modal .btns button{border-radius:10px; padding:10px 15px; font-size:15px; font-weight:700;
+    border:1px solid var(--line); background:var(--panel2); color:var(--text);}
+  .modal .btns .save{background:var(--good); color:#06280f; border:none;}
+  .modal .btns .danger{background:#3a1620; color:#fecaca; border-color:#7f1d1d;}
+  .help{font-size:14.5px; color:var(--muted); line-height:1.55; margin-top:14px;
+    border-top:1px dashed var(--line); padding-top:12px;}
+  .help b{color:var(--text);}
+  .chk{display:flex; align-items:center; gap:9px; margin-top:13px; font-size:15px;}
+  .chk input{width:19px; height:19px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>BOSS <span class="vs">BATTLE</span></h1>
+    <div class="sub">Quiet minutes deal damage. Loud makes the boss hit back.</div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="btnFs">Full screen (F)</button>
+    <button class="hbtn" id="btnSettings">Settings</button>
+  </header>
+
+  <div class="grid">
+    <!-- BOSS -->
+    <section class="card">
+      <div class="boss-head">
+        <div>
+          <span class="boss-name" id="bossName">Lord Decibel</span>
+          <span class="boss-num" id="bossNum">Boss #1</span>
+        </div>
+        <div class="boss-status" id="bossStatus"></div>
+      </div>
+      <div class="boss-wrap">
+        <div class="boss-stage" id="bossStage">
+          <!-- Boss drawn in SVG; colors follow the boss theme -->
+          <svg width="300" height="235" viewBox="0 0 300 235" aria-label="The boss">
+            <!-- smoke (shows when boss is badly hurt) -->
+            <g id="smoke" opacity="0">
+              <ellipse cx="105" cy="26" rx="17" ry="9" fill="#8b93ad" opacity=".65">
+                <animate attributeName="cy" values="26;12" dur="2.2s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values=".65;0" dur="2.2s" repeatCount="indefinite"/>
+              </ellipse>
+              <ellipse cx="195" cy="22" rx="13" ry="7" fill="#8b93ad" opacity=".55">
+                <animate attributeName="cy" values="22;8" dur="2.8s" repeatCount="indefinite"/>
+                <animate attributeName="opacity" values=".55;0" dur="2.8s" repeatCount="indefinite"/>
+              </ellipse>
+            </g>
+            <!-- antenna -->
+            <line x1="150" y1="42" x2="150" y2="16" stroke="#5b6478" stroke-width="6" stroke-linecap="round"/>
+            <circle id="antennaBall" cx="150" cy="13" r="8" fill="#facc15"/>
+            <!-- arms -->
+            <rect x="18" y="112" width="42" height="76" rx="16" fill="#39415f"/>
+            <rect x="240" y="112" width="42" height="76" rx="16" fill="#39415f"/>
+            <circle cx="39" cy="196" r="15" fill="#2b3350"/>
+            <circle cx="261" cy="196" r="15" fill="#2b3350"/>
+            <!-- body -->
+            <rect x="62" y="98" width="176" height="118" rx="24" fill="#2b3350"/>
+            <rect id="chest" x="86" y="122" width="128" height="70" rx="14" fill="#a78bfa" opacity=".28"/>
+            <circle id="core" cx="150" cy="157" r="21" fill="#a78bfa"/>
+            <!-- head -->
+            <rect x="80" y="38" width="140" height="72" rx="20" fill="#39415f"/>
+            <rect x="92" y="50" width="116" height="34" rx="12" fill="#12172b"/>
+            <circle id="eyeL" cx="126" cy="67" r="9" fill="#4ade80"/>
+            <circle id="eyeR" cx="174" cy="67" r="9" fill="#4ade80"/>
+            <!-- mouth grill -->
+            <g stroke="#12172b" stroke-width="5" stroke-linecap="round">
+              <line x1="118" y1="97" x2="182" y2="97"/>
+            </g>
+            <g stroke="#5b6478" stroke-width="3" stroke-linecap="round">
+              <line x1="128" y1="91" x2="128" y2="103"/><line x1="141" y1="91" x2="141" y2="103"/>
+              <line x1="154" y1="91" x2="154" y2="103"/><line x1="167" y1="91" x2="167" y2="103"/>
+            </g>
+            <!-- cracks (appear as HP falls) -->
+            <g id="crack1" opacity="0" stroke="#0b1020" stroke-width="3.5" fill="none" stroke-linecap="round">
+              <path d="M96 44 L112 60 L104 74 L120 88"/>
+            </g>
+            <g id="crack2" opacity="0" stroke="#0b1020" stroke-width="3.5" fill="none" stroke-linecap="round">
+              <path d="M210 118 L192 140 L204 158 L186 178"/>
+              <path d="M84 150 L100 166 L90 184"/>
+            </g>
+          </svg>
+        </div>
+        <div id="floaters"></div>
+      </div>
+      <div class="hpbar" id="hpbar"><div class="hpfill" id="hpfill" style="width:100%"></div></div>
+      <div class="hptext"><span id="hpNow">1000</span> / <span id="hpMax">1000</span> HP <small>left</small></div>
+    </section>
+
+    <!-- SCOREBOARD -->
+    <section class="card">
+      <div class="score-title">DAMAGE RACE — THIS BOSS</div>
+      <div class="racebar"><div class="ra" id="raceA" style="width:50%"></div><div class="rb" id="raceB" style="width:50%"></div></div>
+      <div class="race-labels"><span id="raceALab">Class A leads</span><span id="raceBLab"></span></div>
+
+      <div class="classes">
+        <div class="class-card" id="cardA">
+          <div class="class-name"><span class="dot" style="background:var(--a)"></span><span id="nameA">Class A</span></div>
+          <div class="big-dmg"><span id="dmgA">0</span> <small>damage</small></div>
+          <div class="stat-row">
+            <span>Trophies <b id="trophA">0</b></span>
+            <span>Best streak <b id="streakA">0</b> min</span>
+          </div>
+          <div class="stat-row"><span>Shield&nbsp;</span><span class="pips" id="pipsA"></span></div>
+          <div class="last-session" id="lastA">No session yet.</div>
+        </div>
+        <div class="class-card" id="cardB">
+          <div class="class-name"><span class="dot" style="background:var(--b)"></span><span id="nameB">Class B</span></div>
+          <div class="big-dmg"><span id="dmgB">0</span> <small>damage</small></div>
+          <div class="stat-row">
+            <span>Trophies <b id="trophB">0</b></span>
+            <span>Best streak <b id="streakB">0</b> min</span>
+          </div>
+          <div class="stat-row"><span>Shield&nbsp;</span><span class="pips" id="pipsB"></span></div>
+          <div class="last-session" id="lastB">No session yet.</div>
+        </div>
+      </div>
+
+      <div class="feed">
+        <h3>WHILE YOU WERE OUT — LATEST EVENTS</h3>
+        <ul id="feedList"></ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <button class="pick" id="pickA">Class A<small>tap to bring this class in</small></button>
+    <button class="pick" id="pickB">Class B<small>tap to bring this class in</small></button>
+    <div class="session-info">
+      <div class="t" id="sessTime">0:00</div>
+      <div class="mini">Next damage point</div>
+      <div class="minibar"><div id="dmgProg" style="width:0%"></div></div>
+      <div class="mini">Quiet streak → crit chance</div>
+      <div class="minibar crit"><div id="streakProg" style="width:0%"></div></div>
+    </div>
+    <div class="ctl">
+      <button class="go" id="btnGo">Start session</button>
+      <button class="loudb" id="btnLoud">TOO LOUD — boss hits back (L)</button>
+      <button class="endb" id="btnEnd">End session</button>
+    </div>
+  </div>
+
+  <!-- TEACHER STRIP -->
+  <div class="teacher">
+    <span class="lbl">TEACHER</span>
+    <div class="levelwrap">
+      <span class="mini">Room level</span>
+      <div class="levelbar"><div class="levelfill" id="levelfill"></div><div class="levelmark" id="levelmark"></div></div>
+      <span class="mini" id="micState">mic off</span>
+    </div>
+    <div class="levelwrap">
+      <span class="mini">Loud line</span>
+      <input type="range" id="threshold" min="15" max="120" step="1" value="55">
+      <button id="btnCal">Calibrate room (5s)</button>
+    </div>
+    <span class="mini">Keys: Space = pause &nbsp;·&nbsp; L = too loud &nbsp;·&nbsp; F = full screen</span>
+  </div>
+</div>
+
+<!-- BANNER -->
+<div class="banner" id="banner">
+  <div class="box">
+    <h2 id="bannerTitle">BOSS DOWN!</h2>
+    <p id="bannerText"></p>
+    <button id="bannerBtn">Bring on the next boss</button>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="modal" id="settingsModal">
+  <div class="box">
+    <h2>Settings</h2>
+    <div class="row2">
+      <div><label>Class A name</label><input type="text" id="setNameA"></div>
+      <div><label>Class B name</label><input type="text" id="setNameB"></div>
+    </div>
+    <div class="row2">
+      <div><label>Boss HP</label><input type="number" id="setHP" min="50" step="10"></div>
+      <div><label>Damage per quiet minute</label><input type="number" id="setDmg" min="1" step="1"></div>
+    </div>
+    <div class="row2">
+      <div><label>Boss heal on a hit-back</label><input type="number" id="setHeal" min="0" step="1"></div>
+      <div><label>Crit bonus damage</label><input type="number" id="setCritBonus" min="0" step="1"></div>
+    </div>
+    <div class="row2">
+      <div><label>Crit chance every 5 quiet minutes (%)</label><input type="number" id="setCritChance" min="0" max="100" step="1"></div>
+      <div><label>Loud line (same as the slider below the board)</label><input type="number" id="setThresh" min="15" max="120" step="1"></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="setMic"> Use the microphone to listen for loudness (level only — nothing is recorded or sent anywhere)</label>
+    <div class="btns">
+      <button class="save" id="setSave">Save settings</button>
+      <button id="setWeek">Award week &amp; new boss</button>
+      <button id="setExport">Save season to file</button>
+      <button id="setImportBtn">Open season file</button>
+      <input type="file" id="setImport" accept=".json" style="display:none">
+      <button class="danger" id="setReset">Reset whole season</button>
+      <button id="setClose">Close</button>
+    </div>
+    <div class="help">
+      <b>How a session runs:</b> pick the class that just walked in, press Start. Every full quiet minute deals damage.
+      Noise that stays loud for 3 seconds makes the boss hit back: it heals, and the class in the room loses a shield pip.
+      Lose all 3 pips and the boss is <b>enraged</b> — hit-backs heal double until the class holds 30 quiet seconds,
+      which also wins a pip back. Every 5 quiet minutes in a row rolls a crit chance for bonus damage.
+      When the boss falls, the class that landed the last hit takes the trophy, and the next boss arrives.
+      <b>Award week</b> gives the trophy to whichever class dealt more damage to the current boss, then brings a fresh boss.
+      Everything is saved in this browser on this computer. Use <b>Save season to file</b> to back it up or move it.
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= state ================= */
+const KEY = "boss-battle-v1";
+const BOSSES = [
+  {name:"Lord Decibel",        color:"#a78bfa"},
+  {name:"Sir Shoutsalot",      color:"#4ade80"},
+  {name:"The Ruckus",          color:"#f87171"},
+  {name:"Captain Chaos",       color:"#2dd4bf"},
+  {name:"Bassasaurus Rex",     color:"#fbbf24"},
+  {name:"Major Mayhem",        color:"#f472b6"},
+  {name:"The Distraction",     color:"#818cf8"},
+  {name:"Professor Pandemonium", color:"#a3e635"}
+];
+function freshState(){
+  return {
+    settings:{ nameA:"Class A", nameB:"Class B", bossHP:1000, dmgPerMin:5,
+               heal:20, critBonus:25, critChance:25, threshold:55, mic:true },
+    bossIndex:0, bossNum:1, bossHP:1000,
+    dmg:{A:0,B:0}, trophies:{A:0,B:0}, bestStreak:{A:0,B:0},
+    shields:{A:3,B:3}, enragedFor:null,
+    lastSession:{A:null,B:null},
+    feed:[]
+  };
+}
+let S;
+try{ S = JSON.parse(localStorage.getItem(KEY)) || freshState(); }
+catch(e){ S = freshState(); }
+if(!S.settings) S = freshState();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* session runtime (not saved) */
+let R = { cls:null, running:false, paused:false,
+          quiet:0, streak:0, loudFor:0, calm:0, elapsed:0,
+          dmg:0, crits:0, hits:0, lastTick:0 };
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+function nowTime(){ const d=new Date(); let h=d.getHours(), m=("0"+d.getMinutes()).slice(-2);
+  const ap = h>=12 ? "PM":"AM"; h = h%12 || 12; return h+":"+m+" "+ap; }
+function boss(){ return BOSSES[S.bossIndex % BOSSES.length]; }
+function feed(cls, text, kind){
+  S.feed.unshift({when:nowTime(), cls:cls, text:text, kind:kind||""});
+  S.feed = S.feed.slice(0, 30); save();
+}
+function floater(text, color){
+  const f = document.createElement("div");
+  f.className = "floater"; f.textContent = text; f.style.color = color;
+  f.style.left = (38 + Math.random()*24) + "%"; f.style.top = "30px";
+  $("floaters").appendChild(f);
+  setTimeout(()=>f.remove(), 1150);
+}
+
+/* ================= mic ================= */
+let analyser = null, micBuf = null, micLevel = 0, calibrating = null;
+async function initMic(){
+  if(analyser) return true;
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = ctx.createMediaStreamSource(stream);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+    micBuf = new Uint8Array(analyser.frequencyBinCount);
+    src.connect(analyser);
+    $("micState").textContent = "mic listening (level only)";
+    return true;
+  }catch(e){
+    $("micState").textContent = "mic unavailable — use the TOO LOUD button";
+    return false;
+  }
+}
+function readLevel(){
+  if(!analyser) return 0;
+  analyser.getByteFrequencyData(micBuf);
+  let sum = 0; for(let i=0;i<micBuf.length;i++) sum += micBuf[i];
+  return sum / micBuf.length; // roughly 0..140
+}
+
+/* ================= game logic ================= */
+function dealDamage(cls, amt, isCrit){
+  S.dmg[cls] += amt; R.dmg += amt;
+  S.bossHP -= amt;
+  floater("-" + amt + (isCrit ? " CRIT!" : ""), isCrit ? "#facc15" : (cls==="A" ? "#38bdf8" : "#fb923c"));
+  if(S.bossHP <= 0){ bossDown(cls); }
+  save(); render();
+}
+function counterattack(manual){
+  const cls = R.cls; if(!cls) return;
+  R.hits++; R.streak = 0; R.calm = 0;
+  const enraged = (S.enragedFor === cls);
+  const healAmt = S.settings.heal * (enraged ? 2 : 1);
+  S.bossHP = Math.min(S.settings.bossHP, S.bossHP + healAmt);
+  if(S.shields[cls] > 0) S.shields[cls]--;
+  let msg = boss().name + " hits back! +" + healAmt + " HP healed.";
+  if(S.shields[cls] === 0 && S.enragedFor !== cls){
+    S.enragedFor = cls; msg += " Shield broken — the boss is ENRAGED.";
+  }
+  feed(cls, msg, "red");
+  floater("+" + healAmt + " HP", "#f87171");
+  const st = $("bossStage"); st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake");
+  save(); render();
+}
+function bossDown(cls){
+  S.trophies[cls]++;
+  const winnerName = cls==="A" ? S.settings.nameA : S.settings.nameB;
+  feed(cls, winnerName + " landed the final blow — " + boss().name + " is DOWN. Trophy awarded!", "gold");
+  R.running = false;
+  $("bannerTitle").textContent = "BOSS DOWN!";
+  $("bannerText").textContent = boss().name + " has fallen. " + winnerName +
+    " landed the final blow and takes the trophy. Damage this boss — " +
+    S.settings.nameA + ": " + S.dmg.A + " · " + S.settings.nameB + ": " + S.dmg.B + ".";
+  $("banner").classList.add("show");
+  save(); render();
+}
+function nextBoss(){
+  S.bossIndex++; S.bossNum++;
+  S.bossHP = S.settings.bossHP;
+  S.dmg = {A:0,B:0}; S.shields = {A:3,B:3}; S.enragedFor = null;
+  feed(null, boss().name + " has arrived with " + S.settings.bossHP + " HP.", "gold");
+  save(); render();
+}
+function endSession(silent){
+  if(!R.cls) return;
+  const cls = R.cls, name = cls==="A" ? S.settings.nameA : S.settings.nameB;
+  if(R.elapsed >= 20){
+    const mins = Math.floor(R.elapsed/60);
+    S.lastSession[cls] = "Last session (" + nowTime() + "): " + R.dmg + " damage in " +
+      mins + " min · " + R.crits + " crits · boss hit back " + R.hits + " time" + (R.hits===1?"":"s") + ".";
+    feed(cls, name + " session over: " + R.dmg + " damage, " + R.crits + " crits, " + R.hits + " hit-backs.", "");
+  }
+  R = { cls:cls, running:false, paused:false, quiet:0, streak:0, loudFor:0, calm:0,
+        elapsed:0, dmg:0, crits:0, hits:0, lastTick:0 };
+  save(); render();
+}
+
+/* ================= main loop ================= */
+setInterval(()=>{
+  micLevel = readLevel();
+  $("levelfill").style.width = Math.min(100, micLevel/1.4) + "%";
+  $("levelfill").style.background = micLevel > S.settings.threshold ? "#f87171" : "#4ade80";
+  if(calibrating){
+    calibrating.samples.push(micLevel);
+    if(Date.now() > calibrating.until){
+      const avg = calibrating.samples.reduce((a,b)=>a+b,0) / Math.max(1, calibrating.samples.length);
+      S.settings.threshold = Math.round(Math.min(115, Math.max(20, avg + 18)));
+      $("threshold").value = S.settings.threshold;
+      calibrating = null; save();
+      $("micState").textContent = "calibrated — loud line set to " + S.settings.threshold;
+    }
+  }
+  if(!R.running || R.paused || !R.cls){ renderLive(); return; }
+  const now = performance.now();
+  const dt = Math.min(0.5, (now - (R.lastTick || now)) / 1000); R.lastTick = now;
+  R.elapsed += dt;
+
+  const loud = S.settings.mic && analyser ? (micLevel > S.settings.threshold) : false;
+  if(loud){
+    R.loudFor += dt; R.calm = 0;
+    if(R.loudFor >= 3){ R.loudFor = 0; counterattack(false); }
+  }else{
+    R.loudFor = 0;
+    R.quiet += dt; R.streak += dt;
+    const streakMin = Math.floor(R.streak/60);
+    if(streakMin > S.bestStreak[R.cls]){ S.bestStreak[R.cls] = streakMin; }
+    if(S.enragedFor === R.cls){
+      R.calm += dt;
+      if(R.calm >= 30){
+        S.enragedFor = null; R.calm = 0;
+        if(S.shields[R.cls] < 3) S.shields[R.cls]++;
+        feed(R.cls, "The class settled — enrage over, shield restored to " + S.shields[R.cls] + ".", "");
+        save();
+      }
+    }
+    if(R.quiet >= 60){
+      R.quiet -= 60;
+      dealDamage(R.cls, S.settings.dmgPerMin, false);
+    }
+    if(R.streak >= 300){
+      R.streak = 0;
+      if(Math.random()*100 < S.settings.critChance){
+        R.crits++;
+        feed(R.cls, "CRIT! Five quiet minutes in a row — bonus damage.", "gold");
+        dealDamage(R.cls, S.settings.critBonus, true);
+      }
+    }
+  }
+  renderLive(); render();
+}, 250);
+
+/* ================= render ================= */
+function pipsHTML(n){
+  let h = "";
+  for(let i=0;i<3;i++) h += '<span class="pip' + (i<n ? "" : " gone") + '"></span>';
+  return h;
+}
+function render(){
+  const b = boss();
+  document.documentElement.style.setProperty("--boss", b.color);
+  $("bossName").textContent = b.name;
+  $("bossNum").textContent = "Boss #" + S.bossNum;
+  $("core").setAttribute("fill", b.color);
+  $("chest").setAttribute("fill", b.color);
+  const pct = Math.max(0, S.bossHP / S.settings.bossHP * 100);
+  $("hpfill").style.width = pct + "%";
+  $("hpbar").classList.toggle("low", pct <= 25);
+  $("hpNow").textContent = Math.max(0, S.bossHP);
+  $("hpMax").textContent = S.settings.bossHP;
+  $("crack1").setAttribute("opacity", pct <= 66 ? "1" : "0");
+  $("crack2").setAttribute("opacity", pct <= 33 ? "1" : "0");
+  $("smoke").setAttribute("opacity", pct <= 20 ? "1" : "0");
+
+  const warn = R.running && !R.paused && R.loudFor > 0.4;
+  const eyes = $("eyeL"), eyes2 = $("eyeR");
+  let status = "", cls = "";
+  if(S.enragedFor){ status = "ENRAGED — hit-backs heal double"; cls = "enraged"; }
+  if(warn){ status = "The boss is waking up — quiet down!"; cls = "warn"; }
+  if(S.enragedFor && R.cls === S.enragedFor && R.running){
+    status = "ENRAGED — hold quiet: " + Math.max(0, Math.ceil(30 - R.calm)) + "s to calm it"; cls = "enraged";
+  }
+  $("bossStatus").textContent = status;
+  $("bossStatus").className = "boss-status " + cls;
+  const eyeColor = cls==="enraged" ? "#f87171" : (cls==="warn" ? "#facc15" : "#4ade80");
+  eyes.setAttribute("fill", eyeColor); eyes2.setAttribute("fill", eyeColor);
+
+  $("nameA").textContent = S.settings.nameA;
+  $("nameB").textContent = S.settings.nameB;
+  $("pickA").firstChild.textContent = S.settings.nameA;
+  $("pickB").firstChild.textContent = S.settings.nameB;
+  $("dmgA").textContent = S.dmg.A; $("dmgB").textContent = S.dmg.B;
+  $("trophA").textContent = S.trophies.A; $("trophB").textContent = S.trophies.B;
+  $("streakA").textContent = S.bestStreak.A; $("streakB").textContent = S.bestStreak.B;
+  $("pipsA").innerHTML = pipsHTML(S.shields.A);
+  $("pipsB").innerHTML = pipsHTML(S.shields.B);
+  $("lastA").textContent = S.lastSession.A || "No session yet.";
+  $("lastB").textContent = S.lastSession.B || "No session yet.";
+  $("cardA").className = "class-card" + (R.cls==="A" ? " activeA" : "");
+  $("cardB").className = "class-card" + (R.cls==="B" ? " activeB" : "");
+  $("pickA").className = "pick" + (R.cls==="A" ? " selA" : "");
+  $("pickB").className = "pick" + (R.cls==="B" ? " selB" : "");
+
+  const tot = S.dmg.A + S.dmg.B;
+  const pa = tot === 0 ? 50 : (S.dmg.A / tot * 100);
+  $("raceA").style.width = pa + "%"; $("raceB").style.width = (100-pa) + "%";
+  $("raceALab").textContent = tot === 0 ? "All tied up" :
+    (S.dmg.A >= S.dmg.B ? S.settings.nameA + " leads by " + (S.dmg.A - S.dmg.B) : "");
+  $("raceBLab").textContent = tot === 0 ? "" :
+    (S.dmg.B > S.dmg.A ? S.settings.nameB + " leads by " + (S.dmg.B - S.dmg.A) : "");
+
+  $("feedList").innerHTML = S.feed.slice(0,8).map(e =>
+    '<li class="' + (e.kind==="gold" ? "fgold" : e.kind==="red" ? "fred" : e.cls==="A" ? "fa" : e.cls==="B" ? "fb" : "") + '">' +
+    '<span class="when">' + e.when + '</span>' + e.text + '</li>').join("") ||
+    '<li>Nothing yet — the next class to sit down starts the fight.</li>';
+
+  const go = $("btnGo");
+  if(R.running && !R.paused){ go.textContent = "Pause"; go.className = "go pause"; }
+  else if(R.running && R.paused){ go.textContent = "Resume"; go.className = "go"; }
+  else { go.textContent = "Start session"; go.className = "go"; }
+}
+function renderLive(){
+  const m = Math.floor(R.elapsed/60), s = Math.floor(R.elapsed%60);
+  $("sessTime").textContent = m + ":" + ("0"+s).slice(-2);
+  $("dmgProg").style.width = (R.quiet/60*100) + "%";
+  $("streakProg").style.width = ((R.streak % 300)/300*100) + "%";
+}
+
+/* ================= controls ================= */
+function pickClass(cls){
+  if(R.running) endSession(true);
+  R.cls = cls; render();
+}
+$("pickA").onclick = ()=>pickClass("A");
+$("pickB").onclick = ()=>pickClass("B");
+$("btnGo").onclick = async ()=>{
+  if(!R.cls){ alert("Pick which class just walked in first."); return; }
+  if(!R.running){
+    if(S.settings.mic) await initMic();
+    R.running = true; R.paused = false; R.lastTick = performance.now();
+    const name = R.cls==="A" ? S.settings.nameA : S.settings.nameB;
+    feed(R.cls, name + " entered the fight.", "");
+  }else{
+    R.paused = !R.paused; R.lastTick = performance.now();
+  }
+  render();
+};
+$("btnEnd").onclick = ()=>{ endSession(false); };
+$("btnLoud").onclick = ()=>{ if(R.running && !R.paused) counterattack(true); };
+$("bannerBtn").onclick = ()=>{ $("banner").classList.remove("show"); nextBoss(); };
+$("btnFs").onclick = ()=>{
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen();
+};
+document.addEventListener("keydown", e=>{
+  if(e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  if(e.code === "Space"){ e.preventDefault(); $("btnGo").click(); }
+  else if(e.key === "l" || e.key === "L"){ if(R.running && !R.paused) counterattack(true); }
+  else if(e.key === "f" || e.key === "F"){ $("btnFs").click(); }
+});
+$("threshold").oninput = e=>{
+  S.settings.threshold = parseInt(e.target.value, 10); save();
+};
+$("levelmark").style.left = "0%";
+setInterval(()=>{ $("levelmark").style.left = Math.min(99, S.settings.threshold/1.4) + "%"; }, 800);
+$("btnCal").onclick = async ()=>{
+  if(!analyser){ const ok = await initMic(); if(!ok) return; }
+  calibrating = { samples:[], until: Date.now() + 5000 };
+  $("micState").textContent = "calibrating — let the room sit at its normal level…";
+};
+
+/* ================= settings ================= */
+function openSettings(){
+  $("setNameA").value = S.settings.nameA;
+  $("setNameB").value = S.settings.nameB;
+  $("setHP").value = S.settings.bossHP;
+  $("setDmg").value = S.settings.dmgPerMin;
+  $("setHeal").value = S.settings.heal;
+  $("setCritBonus").value = S.settings.critBonus;
+  $("setCritChance").value = S.settings.critChance;
+  $("setThresh").value = S.settings.threshold;
+  $("setMic").checked = !!S.settings.mic;
+  $("settingsModal").classList.add("show");
+}
+$("btnSettings").onclick = openSettings;
+$("setClose").onclick = ()=>$("settingsModal").classList.remove("show");
+$("setSave").onclick = ()=>{
+  const oldHP = S.settings.bossHP;
+  S.settings.nameA = $("setNameA").value.trim() || "Class A";
+  S.settings.nameB = $("setNameB").value.trim() || "Class B";
+  S.settings.bossHP = Math.max(50, parseInt($("setHP").value,10) || 1000);
+  S.settings.dmgPerMin = Math.max(1, parseInt($("setDmg").value,10) || 5);
+  S.settings.heal = Math.max(0, parseInt($("setHeal").value,10) || 0);
+  S.settings.critBonus = Math.max(0, parseInt($("setCritBonus").value,10) || 0);
+  S.settings.critChance = Math.min(100, Math.max(0, parseInt($("setCritChance").value,10) || 0));
+  S.settings.threshold = Math.min(120, Math.max(15, parseInt($("setThresh").value,10) || 55));
+  S.settings.mic = $("setMic").checked;
+  $("threshold").value = S.settings.threshold;
+  if(S.settings.bossHP !== oldHP && S.bossHP > S.settings.bossHP) S.bossHP = S.settings.bossHP;
+  save(); render();
+  $("settingsModal").classList.remove("show");
+};
+$("setWeek").onclick = ()=>{
+  const winner = S.dmg.A === S.dmg.B ? null : (S.dmg.A > S.dmg.B ? "A" : "B");
+  if(!winner){ alert("Damage is tied — no trophy to award yet."); return; }
+  S.trophies[winner]++;
+  const wname = winner==="A" ? S.settings.nameA : S.settings.nameB;
+  feed(winner, wname + " wins the week on damage (" + S.dmg.A + " to " + S.dmg.B + "). Trophy awarded!", "gold");
+  $("settingsModal").classList.remove("show");
+  $("bannerTitle").textContent = "WEEK WINNER!";
+  $("bannerText").textContent = wname + " dealt the most damage to " + boss().name +
+    " (" + S.dmg.A + " to " + S.dmg.B + ") and takes the trophy.";
+  $("banner").classList.add("show");
+  save(); render();
+};
+$("setExport").onclick = ()=>{
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "boss-battle-season.json"; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("setImportBtn").onclick = ()=>$("setImport").click();
+$("setImport").onchange = e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const data = JSON.parse(r.result);
+      if(!data.settings || !data.dmg) throw new Error("bad file");
+      S = data; save(); render();
+      $("settingsModal").classList.remove("show");
+    }catch(err){ alert("That file could not be read as a Boss Battle season."); }
+  };
+  r.readAsText(file);
+};
+$("setReset").onclick = ()=>{
+  if(confirm("Reset the whole season? Trophies, damage and history all go back to zero. Class names and settings stay.")){
+    const keep = S.settings;
+    S = freshState(); S.settings = keep; S.bossHP = keep.bossHP;
+    save(); render();
+    $("settingsModal").classList.remove("show");
+  }
+};
+
+$("threshold").value = S.settings.threshold;
+render(); renderLive();
+</script>
+</body>
+</html>
