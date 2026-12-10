@@ -152,7 +152,13 @@
   .racebar .ra{background:linear-gradient(180deg,#7dd3fc,var(--a) 60%,#0369a1); transition:width .5s ease;}
   .racebar .rb{background:linear-gradient(180deg,#fdba74,var(--b) 60%,#c2410c); transition:width .5s ease;}
   .race-labels{display:flex; justify-content:space-between; font-size:14.5px; color:var(--muted); font-weight:600; margin-top:4px;}
-  .classes{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px;}
+  .classes{display:grid; grid-template-columns:repeat(auto-fit,minmax(225px,1fr)); gap:12px; margin-top:12px;}
+  .racebar .seg{height:100%; transition:width .5s ease;}
+  .picks{display:flex; flex-wrap:wrap; gap:10px; flex:1;}
+  .picks .pick{flex:1 1 130px; min-width:120px;}
+  #setNames{display:grid; grid-template-columns:1fr 1fr; gap:0 12px;}
+  #setNames .namcell.off{opacity:.35;}
+  #setNames .namcell label{display:flex; align-items:center; gap:7px;}
   .class-card{border:2px solid var(--line); border-radius:14px; padding:12px 14px; background:var(--panel2); transition:box-shadow .3s, border-color .3s;}
   .class-card.activeA{border-color:var(--a); box-shadow:0 0 0 2px rgba(56,189,248,.35), 0 0 24px rgba(56,189,248,.15);}
   .class-card.activeB{border-color:var(--b); box-shadow:0 0 0 2px rgba(251,146,60,.35), 0 0 24px rgba(251,146,60,.15);}
@@ -496,24 +502,9 @@
   <div class="grid">
     <section class="card">
       <div class="score-title">DAMAGE RACE — THIS BOSS</div>
-      <div class="racebar"><div class="ra" id="raceA" style="width:50%"></div><div class="rb" id="raceB" style="width:50%"></div></div>
-      <div class="race-labels"><span id="raceALab">All tied up</span><span id="raceBLab"></span></div>
-      <div class="classes">
-        <div class="class-card" id="cardA">
-          <div class="class-name"><span class="dot" style="background:var(--a)"></span><span id="nameA">Class A</span></div>
-          <div class="big-dmg"><span id="dmgA">0</span> <small>DAMAGE</small></div>
-          <div class="stat-row"><span>Trophies <b id="trophA">0</b></span><span>Best streak <b id="streakA">0</b> min</span></div>
-          <div class="stat-row"><span>Shield&nbsp;</span><span class="pips" id="pipsA"></span></div>
-          <div class="last-session" id="lastA">No session yet.</div>
-        </div>
-        <div class="class-card" id="cardB">
-          <div class="class-name"><span class="dot" style="background:var(--b)"></span><span id="nameB">Class B</span></div>
-          <div class="big-dmg"><span id="dmgB">0</span> <small>DAMAGE</small></div>
-          <div class="stat-row"><span>Trophies <b id="trophB">0</b></span><span>Best streak <b id="streakB">0</b> min</span></div>
-          <div class="stat-row"><span>Shield&nbsp;</span><span class="pips" id="pipsB"></span></div>
-          <div class="last-session" id="lastB">No session yet.</div>
-        </div>
-      </div>
+      <div class="racebar" id="raceSegs"></div>
+      <div class="race-labels"><span id="raceLead">All tied up</span><span id="raceNote"></span></div>
+      <div class="classes" id="standings"></div>
     </section>
 
     <section class="card feed">
@@ -524,8 +515,7 @@
 
   <!-- CONTROLS -->
   <div class="controls">
-    <button class="pick" id="pickA">Class A<small>tap when this class walks in</small></button>
-    <button class="pick" id="pickB">Class B<small>tap when this class walks in</small></button>
+    <div class="picks" id="picks"></div>
     <div class="session-info">
       <div class="t" id="sessTime">0:00</div>
       <div class="mini">Next damage point</div>
@@ -573,9 +563,11 @@
   <div class="box">
     <h2>Settings</h2>
     <div class="row2">
-      <div><label>Class A name</label><input type="text" id="setNameA"></div>
-      <div><label>Class B name</label><input type="text" id="setNameB"></div>
+      <div><label>How many classes compete (1–8)</label><input type="number" id="setCount" min="1" max="8" step="1"></div>
+      <div><label>Shown on the board</label><div class="mini" style="padding-top:9px">Only the classes you turn on appear. Turning one off hides it — its progress is kept, never deleted.</div></div>
     </div>
+    <label>Class names</label>
+    <div id="setNames"></div>
     <div class="row2">
       <div><label>Boss HP</label><input type="number" id="setHP" min="50" step="10"></div>
       <div><label>Damage per quiet minute</label><input type="number" id="setDmg" min="1" step="1"></div>
@@ -625,29 +617,92 @@ const BOSSES = [
   {name:"The Distraction",      color:"#818cf8", gear:"jester",  arms:"speaker", emb:"eye"},
   {name:"Professor Pandemonium",color:"#a3e635", gear:"prof",    arms:"claw",    emb:"star"}
 ];
+/* ================= classes ================= */
+const CLASS_DEFS = [
+  {id:"c1", defName:"Class A", color:"#38bdf8", soft:"#7dd3fc", bubble:"rgba(56,189,248,.07)",  rot:0},
+  {id:"c2", defName:"Class B", color:"#fb923c", soft:"#fdba74", bubble:"rgba(251,146,60,.07)",  rot:-168},
+  {id:"c3", defName:"Class C", color:"#4ade80", soft:"#bbf7d0", bubble:"rgba(74,222,128,.07)",  rot:-60},
+  {id:"c4", defName:"Class D", color:"#c084fc", soft:"#e9d5ff", bubble:"rgba(192,132,252,.07)", rot:68},
+  {id:"c5", defName:"Class E", color:"#facc15", soft:"#fef08a", bubble:"rgba(250,204,21,.07)",  rot:-154},
+  {id:"c6", defName:"Class F", color:"#f472b6", soft:"#fbcfe8", bubble:"rgba(244,114,182,.07)", rot:128},
+  {id:"c7", defName:"Class G", color:"#2dd4bf", soft:"#99f6e4", bubble:"rgba(45,212,191,.07)",  rot:-30},
+  {id:"c8", defName:"Class H", color:"#f87171", soft:"#fecaca", bubble:"rgba(248,113,113,.07)", rot:158}
+];
+function clsDef(id){ return CLASS_DEFS.find(d=>d.id===id) || CLASS_DEFS[0]; }
+function clsName(id){ return S.classes[id] ? S.classes[id].name : clsDef(id).defName; }
+function activeDefs(){ return CLASS_DEFS.slice(0, S.settings.classCount); }
+function esc(t){ return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
 function freshState(){
+  const classes = {};
+  for(const d of CLASS_DEFS)
+    classes[d.id] = { name:d.defName, dmg:0, trophies:0, bestStreak:0, shields:3, last:null };
   return {
-    settings:{ nameA:"Class A", nameB:"Class B", bossHP:1000, dmgPerMin:5,
-               heal:20, critBonus:25, critChance:25, threshold:55, mic:true },
+    ver:3,
+    settings:{ bossHP:1000, dmgPerMin:5, heal:20, critBonus:25, critChance:25,
+               threshold:55, mic:true, classCount:2 },
     bossIndex:0, bossNum:1, bossHP:1000,
-    dmg:{A:0,B:0}, trophies:{A:0,B:0}, bestStreak:{A:0,B:0},
-    shields:{A:3,B:3}, enragedFor:null,
-    lastSession:{A:null,B:null},
+    classes:classes,
+    enragedFor:null,
     feed:[]
   };
 }
+/* Upgrade a pre-v3 save (two fixed classes, A and B) in place — nothing is lost:
+   A becomes class 1, B becomes class 2, with damage, trophies, streaks,
+   shields, names, boss and HP all carried over. */
+function migrate(old){
+  const n = freshState();
+  const os = old.settings || {};
+  n.settings.bossHP     = os.bossHP     != null ? os.bossHP     : n.settings.bossHP;
+  n.settings.dmgPerMin  = os.dmgPerMin  != null ? os.dmgPerMin  : n.settings.dmgPerMin;
+  n.settings.heal       = os.heal       != null ? os.heal       : n.settings.heal;
+  n.settings.critBonus  = os.critBonus  != null ? os.critBonus  : n.settings.critBonus;
+  n.settings.critChance = os.critChance != null ? os.critChance : n.settings.critChance;
+  n.settings.threshold  = os.threshold  != null ? os.threshold  : n.settings.threshold;
+  n.settings.mic        = os.mic        != null ? os.mic        : n.settings.mic;
+  n.bossIndex = old.bossIndex || 0;
+  n.bossNum   = old.bossNum   || 1;
+  n.bossHP    = old.bossHP    != null ? old.bossHP : n.settings.bossHP;
+  const map = [["A","c1"],["B","c2"]];
+  for(const [ok,nk] of map){
+    const c = n.classes[nk];
+    c.name       = (ok==="A" ? os.nameA : os.nameB) || c.name;
+    c.dmg        = (old.dmg        && old.dmg[ok])        || 0;
+    c.trophies   = (old.trophies   && old.trophies[ok])   || 0;
+    c.bestStreak = (old.bestStreak && old.bestStreak[ok]) || 0;
+    c.shields    = (old.shields    && old.shields[ok] != null) ? old.shields[ok] : 3;
+    c.last       = (old.lastSession && old.lastSession[ok]) || null;
+  }
+  n.enragedFor = old.enragedFor === "A" ? "c1" : old.enragedFor === "B" ? "c2" : null;
+  n.feed = (old.feed || []).map(e => ({
+    when:e.when, kind:e.kind || "", text:e.text,
+    cls: e.cls === "A" ? "c1" : e.cls === "B" ? "c2" : (e.cls || null)
+  }));
+  /* Show as many classes as show any trace of use (at least the ones in use);
+     a completely untouched save starts with 2. Hidden classes keep their data. */
+  let topUsed = 0;
+  map.forEach(([ok,nk],i)=>{
+    const c = n.classes[nk];
+    if(c.dmg>0 || c.trophies>0 || c.bestStreak>0 || c.last || c.name !== clsDef(nk).defName) topUsed = i+1;
+  });
+  n.settings.classCount = topUsed === 0 ? 2 : topUsed;
+  return n;
+}
 let S;
-try{ S = JSON.parse(localStorage.getItem(KEY)) || freshState(); }
-catch(e){ S = freshState(); }
-if(!S.settings) S = freshState();
+try{ S = JSON.parse(localStorage.getItem(KEY)) || null; }
+catch(e){ S = null; }
+if(!S || !S.settings) S = freshState();
+else if(!S.ver) S = migrate(S);
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+save();
 
 /* session runtime (not saved) */
 let R = { cls:null, running:false, paused:false,
           quiet:0, streak:0, loudFor:0, calm:0, elapsed:0,
           dmg:0, crits:0, hits:0, lastTick:0 };
 let dispHP = S.bossHP;           // animated HP number
-let shownDmg = {A:S.dmg.A, B:S.dmg.B}; // animated damage numbers
+let shownDmg = {};               // animated damage numbers, per class
+for(const d of CLASS_DEFS) shownDmg[d.id] = S.classes[d.id].dmg;
 
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
@@ -737,19 +792,20 @@ function bossCorePoint(){
 
 /* ================= beams ================= */
 function fireBeam(cls){
-  const fighter = $(cls==="A" ? "fighterA" : "fighterB");
+  const def = clsDef(cls);
+  const fighter = $("fighterA");
   fighter.classList.remove("firing"); void fighter.offsetWidth; fighter.classList.add("firing");
   const cannon = fighter.querySelector(".cannon");
   const from = arenaPoint(cannon), to = bossCorePoint();
-  const beam = $(cls==="A" ? "beamA" : "beamB");
+  const beam = $("beamA");
   const dx = to.x - from.x, dy = to.y - from.y;
   const len = Math.sqrt(dx*dx + dy*dy);
   beam.style.left = from.x + "px"; beam.style.top = from.y + "px";
   beam.style.width = len + "px";
   beam.style.transform = "rotate(" + Math.atan2(dy, dx) + "rad)";
-  beam.style.color = cls==="A" ? "#38bdf8" : "#fb923c";
+  beam.style.color = def.color;
   beam.classList.remove("on"); void beam.offsetWidth; beam.classList.add("on");
-  burst(to.x, to.y, cls==="A" ? "#7dd3fc" : "#fdba74", 16, 1, 4.5);
+  burst(to.x, to.y, def.soft, 16, 1, 4.5);
   const zone = $("bossZone");
   zone.classList.remove("flinch"); void zone.offsetWidth; zone.classList.add("flinch");
   setTimeout(()=>{ fighter.classList.remove("firing"); zone.classList.remove("flinch"); }, 340);
@@ -783,10 +839,10 @@ function readLevel(){
 /* ================= game logic ================= */
 function dealDamage(cls, amt, isCrit){
   const before = phase();
-  S.dmg[cls] += amt; R.dmg += amt;
+  S.classes[cls].dmg += amt; R.dmg += amt;
   S.bossHP -= amt;
   fireBeam(cls);
-  floater("-" + amt + (isCrit ? " CRIT!" : ""), isCrit ? "#facc15" : (cls==="A" ? "#7dd3fc" : "#fdba74"), isCrit);
+  floater("-" + amt + (isCrit ? " CRIT!" : ""), isCrit ? "#facc15" : clsDef(cls).soft, isCrit);
   if(isCrit){
     stamp("CRITICAL HIT!", "#facc15");
     const p = bossCorePoint(); burst(p.x, p.y, "#facc15", 34, 1, 7);
@@ -803,23 +859,24 @@ function dealDamage(cls, amt, isCrit){
 }
 function counterattack(manual){
   const cls = R.cls; if(!cls) return;
+  const rec = S.classes[cls];
   R.hits++; R.streak = 0; R.calm = 0;
   const enraged = (S.enragedFor === cls);
   const healAmt = S.settings.heal * (enraged ? 2 : 1);
   S.bossHP = Math.min(S.settings.bossHP, S.bossHP + healAmt);
-  const hadShield = S.shields[cls] > 0;
-  if(hadShield) S.shields[cls]--;
-  const fighter = $(cls==="A" ? "fighterA" : "fighterB");
+  const hadShield = rec.shields > 0;
+  if(hadShield) rec.shields--;
+  const fighter = $("fighterA");
   fighter.classList.remove("hurt"); void fighter.offsetWidth; fighter.classList.add("hurt");
   setTimeout(()=>fighter.classList.remove("hurt"), 430);
   const fp = arenaPoint(fighter);
   burst(fp.x, fp.y - 20, "#f87171", 22, 1, 5.5);
-  if(hadShield && S.shields[cls] === 0){
+  if(hadShield && rec.shields === 0){
     stamp("SHIELD DOWN!", "#f87171");
     burst(fp.x, fp.y - 20, "#e8ecff", 30, 1, 6);
   }
   let msg = boss().name + " hits back! +" + healAmt + " HP healed.";
-  if(S.shields[cls] === 0 && S.enragedFor !== cls){
+  if(rec.shields === 0 && S.enragedFor !== cls){
     S.enragedFor = cls; msg += " Shield broken — the boss is ENRAGED.";
     stamp("ENRAGED!", "#f87171");
   }
@@ -829,8 +886,8 @@ function counterattack(manual){
   save(); render();
 }
 function bossDown(cls){
-  S.trophies[cls]++;
-  const winnerName = cls==="A" ? S.settings.nameA : S.settings.nameB;
+  S.classes[cls].trophies++;
+  const winnerName = clsName(cls);
   feed(cls, winnerName + " landed the final blow — " + boss().name + " is DOWN. Trophy awarded!", "gold");
   R.running = false;
   const zone = $("bossZone");
@@ -843,13 +900,13 @@ function bossDown(cls){
   const boom = setInterval(()=>{
     burst(p.x + (Math.random()-.5)*170, p.y + (Math.random()-.5)*130,
       ["#facc15","#f87171", boss().color][n % 3], 30, 1, 7);
-    if(++n >= 6){ clearInterval(boom); confetti(cls==="A" ? "#38bdf8" : "#fb923c"); }
+    if(++n >= 6){ clearInterval(boom); confetti(clsDef(cls).color); }
   }, 190);
   setTimeout(()=>{
     $("bannerTitle").textContent = "BOSS DOWN!";
     $("bannerText").textContent = boss().name + " has fallen. " + winnerName +
       " landed the final blow and takes the trophy. Damage this boss — " +
-      S.settings.nameA + ": " + S.dmg.A + " · " + S.settings.nameB + ": " + S.dmg.B + ".";
+      activeDefs().map(d => clsName(d.id) + ": " + S.classes[d.id].dmg).join(" · ") + ".";
     $("banner").classList.add("show");
   }, 1500);
   save(); render();
@@ -857,8 +914,8 @@ function bossDown(cls){
 function nextBoss(){
   S.bossIndex++; S.bossNum++;
   S.bossHP = S.settings.bossHP; dispHP = S.bossHP;
-  S.dmg = {A:0,B:0}; shownDmg = {A:0,B:0};
-  S.shields = {A:3,B:3}; S.enragedFor = null;
+  for(const d of CLASS_DEFS){ S.classes[d.id].dmg = 0; S.classes[d.id].shields = 3; shownDmg[d.id] = 0; }
+  S.enragedFor = null;
   const zone = $("bossZone");
   zone.classList.remove("dead");
   document.querySelectorAll(".fallpart").forEach(el=>el.classList.remove("fallpart"));
@@ -872,10 +929,10 @@ function nextBoss(){
 }
 function endSession(silent){
   if(!R.cls) return;
-  const cls = R.cls, name = cls==="A" ? S.settings.nameA : S.settings.nameB;
+  const cls = R.cls, name = clsName(cls);
   if(R.elapsed >= 20){
     const mins = Math.floor(R.elapsed/60);
-    S.lastSession[cls] = "Last session (" + nowTime() + "): " + R.dmg + " damage in " +
+    S.classes[cls].last = "Last session (" + nowTime() + "): " + R.dmg + " damage in " +
       mins + " min · " + R.crits + " crits · boss hit back " + R.hits + " time" + (R.hits===1?"":"s") + ".";
     feed(cls, name + " session over: " + R.dmg + " damage, " + R.crits + " crits, " + R.hits + " hit-backs.", "");
   }
@@ -912,13 +969,13 @@ setInterval(()=>{
     R.loudFor = 0;
     R.quiet += dt; R.streak += dt;
     const streakMin = Math.floor(R.streak/60);
-    if(streakMin > S.bestStreak[R.cls]){ S.bestStreak[R.cls] = streakMin; }
+    if(streakMin > S.classes[R.cls].bestStreak){ S.classes[R.cls].bestStreak = streakMin; }
     if(S.enragedFor === R.cls){
       R.calm += dt;
       if(R.calm >= 30){
         S.enragedFor = null; R.calm = 0;
-        if(S.shields[R.cls] < 3) S.shields[R.cls]++;
-        feed(R.cls, "The class settled — enrage over, shield restored to " + S.shields[R.cls] + ".", "");
+        if(S.classes[R.cls].shields < 3) S.classes[R.cls].shields++;
+        feed(R.cls, "The class settled — enrage over, shield restored to " + S.classes[R.cls].shields + ".", "");
         save();
       }
     }
@@ -947,12 +1004,14 @@ setInterval(()=>{
     if(Math.abs(S.bossHP - dispHP) < step) dispHP = S.bossHP;
     $("hpNow").textContent = Math.max(0, dispHP); dirty = true;
   }
-  for(const c of ["A","B"]){
-    if(shownDmg[c] !== S.dmg[c]){
-      const step = Math.max(1, Math.round(Math.abs(S.dmg[c] - shownDmg[c]) / 5));
-      shownDmg[c] += (S.dmg[c] > shownDmg[c] ? step : -step);
-      if(Math.abs(S.dmg[c] - shownDmg[c]) < step) shownDmg[c] = S.dmg[c];
-      $("dmg"+c).textContent = shownDmg[c]; dirty = true;
+  for(const d of CLASS_DEFS){
+    const c = d.id, el = $("dmg-" + c);
+    if(!el) continue;
+    if(shownDmg[c] !== S.classes[c].dmg){
+      const step = Math.max(1, Math.round(Math.abs(S.classes[c].dmg - shownDmg[c]) / 5));
+      shownDmg[c] += (S.classes[c].dmg > shownDmg[c] ? step : -step);
+      if(Math.abs(S.classes[c].dmg - shownDmg[c]) < step) shownDmg[c] = S.classes[c].dmg;
+      el.textContent = shownDmg[c]; dirty = true;
     }
   }
 }, 50);
@@ -963,13 +1022,80 @@ function pipsHTML(n){
   for(let i=0;i<3;i++) h += '<span class="pip' + (i<n ? "" : " gone") + '"></span>';
   return h;
 }
-function bubbleRender(cls){
-  const bub = $(cls==="A" ? "bubbleA" : "bubbleB");
+function bubbleSet(bub, shields, def){
+  if(!bub) return;
+  const circ = bub.querySelector("circle");
+  circ.setAttribute("stroke", def.color);
+  circ.setAttribute("fill", def.bubble);
   const cracks = bub.querySelectorAll(".bubcrack");
-  const lost = 3 - S.shields[cls];
-  bub.style.opacity = S.shields[cls] === 0 ? "0" : "1";
+  cracks.forEach(p=>p.setAttribute("stroke", def.soft));
+  const lost = 3 - shields;
+  bub.style.opacity = shields === 0 ? "0" : "1";
   cracks[0].setAttribute("opacity", lost >= 1 ? ".95" : "0");
   cracks[1].setAttribute("opacity", lost >= 2 ? ".95" : "0");
+}
+let picksSig = "", standSig = "", segSig = "";
+function renderPicks(){
+  const sig = S.settings.classCount + "|" + activeDefs().map(d=>S.classes[d.id].name).join("|") + "|" + R.cls;
+  if(sig === picksSig) return; picksSig = sig;
+  const wrap = $("picks"); wrap.innerHTML = "";
+  for(const d of activeDefs()){
+    const b = document.createElement("button");
+    b.className = "pick";
+    b.innerHTML = esc(S.classes[d.id].name) + "<small>tap when this class walks in</small>";
+    if(R.cls === d.id){ b.style.borderColor = d.color; b.style.background = d.bubble.replace(".07", ".16"); }
+    b.onclick = ()=>pickClass(d.id);
+    wrap.appendChild(b);
+  }
+}
+function renderStandings(){
+  const parts = [S.settings.classCount, R.cls];
+  for(const d of activeDefs()){ const c = S.classes[d.id];
+    parts.push(c.name, c.trophies, c.bestStreak, c.shields, c.last || ""); }
+  const sig = parts.join("|");
+  if(sig === standSig) return; standSig = sig;
+  const wrap = $("standings"); wrap.innerHTML = "";
+  for(const d of activeDefs()){
+    const c = S.classes[d.id];
+    const card = document.createElement("div");
+    card.className = "class-card";
+    if(R.cls === d.id){ card.style.borderColor = d.color;
+      card.style.boxShadow = "0 0 0 2px " + d.color + "55, 0 0 24px " + d.color + "26"; }
+    card.innerHTML =
+      '<div class="class-name"><span class="dot" style="background:' + d.color + '"></span><span>' + esc(c.name) + '</span></div>' +
+      '<div class="big-dmg"><span id="dmg-' + d.id + '">' + c.dmg + '</span> <small>DAMAGE</small></div>' +
+      '<div class="stat-row"><span>Trophies <b>' + c.trophies + '</b></span><span>Best streak <b>' + c.bestStreak + '</b> min</span></div>' +
+      '<div class="stat-row"><span>Shield&nbsp;</span><span class="pips">' + pipsHTML(c.shields) + '</span></div>' +
+      '<div class="last-session">' + esc(c.last || "No session yet.") + '</div>';
+    wrap.appendChild(card);
+    shownDmg[d.id] = c.dmg;
+  }
+}
+function renderRace(){
+  if(segSig !== String(S.settings.classCount)){
+    segSig = String(S.settings.classCount);
+    const bar = $("raceSegs"); bar.innerHTML = "";
+    for(const d of activeDefs()){
+      const s = document.createElement("div");
+      s.className = "seg"; s.id = "seg-" + d.id;
+      s.style.background = "linear-gradient(180deg," + d.soft + "," + d.color + " 60%," + d.color + ")";
+      bar.appendChild(s);
+    }
+  }
+  const tot = activeDefs().reduce((a,d)=>a + S.classes[d.id].dmg, 0);
+  for(const d of activeDefs()){
+    const el = $("seg-" + d.id); if(!el) continue;
+    el.style.width = (tot === 0 ? 100 / S.settings.classCount : S.classes[d.id].dmg / tot * 100) + "%";
+  }
+  if(tot === 0){ $("raceLead").textContent = "All tied up"; $("raceNote").textContent = ""; }
+  else{
+    const sorted = activeDefs().slice().sort((x,y)=>S.classes[y.id].dmg - S.classes[x.id].dmg);
+    const top = sorted[0], second = sorted[1];
+    $("raceLead").textContent = clsName(top.id) + (second
+      ? " leads by " + (S.classes[top.id].dmg - S.classes[second.id].dmg)
+      : " — the only class in the fight");
+    $("raceNote").textContent = "Total damage: " + tot;
+  }
 }
 function render(){
   const b = boss();
@@ -1014,36 +1140,45 @@ function render(){
   const eyeColor = S.enragedFor ? "#f87171" : (warn ? "#facc15" : (ph===3 ? "#fb923c" : "#4ade80"));
   $("eyeL").setAttribute("fill", eyeColor); $("eyeR").setAttribute("fill", eyeColor);
 
-  $("nameA").textContent = S.settings.nameA; $("nameB").textContent = S.settings.nameB;
-  $("fnameA").textContent = S.settings.nameA; $("fnameB").textContent = S.settings.nameB;
-  $("pickA").firstChild.textContent = S.settings.nameA;
-  $("pickB").firstChild.textContent = S.settings.nameB;
-  $("trophA").textContent = S.trophies.A; $("trophB").textContent = S.trophies.B;
-  $("streakA").textContent = S.bestStreak.A; $("streakB").textContent = S.bestStreak.B;
-  $("pipsA").innerHTML = pipsHTML(S.shields.A);
-  $("pipsB").innerHTML = pipsHTML(S.shields.B);
-  bubbleRender("A"); bubbleRender("B");
-  $("lastA").textContent = S.lastSession.A || "No session yet.";
-  $("lastB").textContent = S.lastSession.B || "No session yet.";
-  $("cardA").className = "class-card" + (R.cls==="A" ? " activeA" : "");
-  $("cardB").className = "class-card" + (R.cls==="B" ? " activeB" : "");
-  $("pickA").className = "pick" + (R.cls==="A" ? " selA" : "");
-  $("pickB").className = "pick" + (R.cls==="B" ? " selB" : "");
-  $("fighterA").classList.toggle("off", R.cls !== "A");
-  $("fighterB").classList.toggle("off", R.cls !== "B");
-  $("fsubA").textContent = R.cls==="A" ? (R.running ? (R.paused ? "PAUSED" : "IN THE FIGHT") : "READY") : "STANDING BY";
-  $("fsubB").textContent = R.cls==="B" ? (R.running ? (R.paused ? "PAUSED" : "IN THE FIGHT") : "READY") : "STANDING BY";
+  /* stage fighter = the class in the room (or the first class, dimmed, before a pick) */
+  const stageId = R.cls || activeDefs()[0].id;
+  const sdef = clsDef(stageId);
+  $("fighterA").querySelector(".mech").style.filter = "hue-rotate(" + sdef.rot + "deg)";
+  $("fnameA").textContent = clsName(stageId);
+  $("fnameA").style.color = sdef.color;
+  bubbleSet($("bubbleA"), S.classes[stageId].shields, sdef);
+  $("fighterA").classList.toggle("off", !R.cls);
+  $("fsubA").textContent = R.cls
+    ? (R.running ? (R.paused ? "PAUSED" : "IN THE FIGHT") : "READY")
+    : "PICK YOUR CLASS BELOW";
 
-  const tot = S.dmg.A + S.dmg.B;
-  const pa = tot === 0 ? 50 : (S.dmg.A / tot * 100);
-  $("raceA").style.width = pa + "%"; $("raceB").style.width = (100-pa) + "%";
-  $("raceALab").textContent = tot === 0 ? "All tied up" :
-    (S.dmg.A >= S.dmg.B ? S.settings.nameA + " leads by " + (S.dmg.A - S.dmg.B) : "");
-  $("raceBLab").textContent = tot === 0 ? "" :
-    (S.dmg.B > S.dmg.A ? S.settings.nameB + " leads by " + (S.dmg.B - S.dmg.A) : "");
+  /* rival rig = the strongest other class on the board, shown as a hologram */
+  const others = activeDefs().filter(d=>d.id !== stageId);
+  let rival = null;
+  if(R.cls && others.length)
+    rival = others.reduce((m,d)=> S.classes[d.id].dmg > S.classes[m.id].dmg ? d : m, others[0]);
+  if(rival){
+    $("fighterB").style.display = "";
+    let rb = rival.rot + 168; if(rb > 180) rb -= 360;
+    $("fighterB").querySelector(".mech").style.filter = "hue-rotate(" + rb + "deg)";
+    $("fnameB").textContent = clsName(rival.id);
+    $("fnameB").style.color = rival.color;
+    bubbleSet($("bubbleB"), S.classes[rival.id].shields, rival);
+    const diff = S.classes[rival.id].dmg - S.classes[stageId].dmg;
+    $("fsubB").textContent = "RIVAL — " + (diff > 0 ? "AHEAD BY " + diff : diff < 0 ? "BEHIND BY " + (-diff) : "TIED WITH YOU");
+    $("fighterB").classList.add("off");
+  } else {
+    $("fighterB").style.display = "none";
+  }
+  $("comboB").innerHTML = "";
+
+  renderPicks();
+  renderStandings();
+  renderRace();
 
   $("feedList").innerHTML = S.feed.slice(0,8).map(e =>
-    '<li class="' + (e.kind==="gold" ? "fgold" : e.kind==="red" ? "fred" : e.cls==="A" ? "fa" : e.cls==="B" ? "fb" : "") + '">' +
+    '<li style="border-left-color:' +
+      (e.kind==="gold" ? "var(--gold)" : e.kind==="red" ? "var(--danger)" : e.cls ? clsDef(e.cls).color : "var(--line)") + '">' +
     '<span class="when">' + e.when + '</span>' + e.text + '</li>').join("") ||
     '<li>Nothing yet — the next class to sit down starts the fight.</li>';
 
@@ -1058,14 +1193,12 @@ function render(){
   $("btnResume").style.display = (R.running && R.paused) ? "" : "none";
   $("arena").classList.toggle("paused", !!(R.running && R.paused));
 
-  /* combo meters */
-  for(const c of ["A","B"]){
-    const el = $("combo" + c);
-    if(R.cls === c && R.running){
-      const mins = Math.floor(R.streak/60);
-      el.innerHTML = mins >= 1 ? ("🔥 " + mins + " MIN STREAK<small>crit roll at 5</small>") : "";
-    } else el.innerHTML = "";
-  }
+  /* combo meter (stage fighter only) */
+  const cel = $("comboA");
+  if(R.cls && R.running){
+    const mins = Math.floor(R.streak/60);
+    cel.innerHTML = mins >= 1 ? ("🔥 " + mins + " MIN STREAK<small>crit roll at 5</small>") : "";
+  } else cel.innerHTML = "";
 }
 function renderLive(){
   const m = Math.floor(R.elapsed/60), s = Math.floor(R.elapsed%60);
@@ -1079,17 +1212,15 @@ function pickClass(cls){
   if(R.running) endSession(true);
   R.cls = cls; render();
 }
-$("pickA").onclick = ()=>pickClass("A");
-$("pickB").onclick = ()=>pickClass("B");
 $("btnGo").onclick = async ()=>{
   if(!R.cls){ alert("Pick which class just walked in first."); return; }
   if(!R.running){
     if(S.settings.mic) await initMic();
     if($("bossZone").classList.contains("dead")) return;
     R.running = true; R.paused = false; R.lastTick = performance.now();
-    const name = R.cls==="A" ? S.settings.nameA : S.settings.nameB;
+    const name = clsName(R.cls);
     feed(R.cls, name + " entered the fight.", "");
-    stamp(name.toUpperCase() + " — FIGHT!", R.cls==="A" ? "#38bdf8" : "#fb923c");
+    stamp(name.toUpperCase() + " — FIGHT!", clsDef(R.cls).color);
   }
   render();
 };
@@ -1133,9 +1264,22 @@ $("btnCal").onclick = async ()=>{
 };
 
 /* ================= settings ================= */
+function dimNameRows(){
+  const n = Math.min(8, Math.max(1, parseInt($("setCount").value,10) || 2));
+  document.querySelectorAll("#setNames .namcell").forEach((cell,i)=>cell.classList.toggle("off", i >= n));
+}
 function openSettings(){
-  $("setNameA").value = S.settings.nameA;
-  $("setNameB").value = S.settings.nameB;
+  $("setCount").value = S.settings.classCount;
+  const wrap = $("setNames"); wrap.innerHTML = "";
+  CLASS_DEFS.forEach((d,i)=>{
+    const cell = document.createElement("div");
+    cell.className = "namcell";
+    cell.innerHTML = '<label><span class="dot" style="background:' + d.color + '"></span> Class ' + (i+1) + ' name</label>';
+    const inp = document.createElement("input");
+    inp.type = "text"; inp.id = "setName-" + d.id; inp.value = S.classes[d.id].name;
+    cell.appendChild(inp); wrap.appendChild(cell);
+  });
+  dimNameRows();
   $("setHP").value = S.settings.bossHP;
   $("setDmg").value = S.settings.dmgPerMin;
   $("setHeal").value = S.settings.heal;
@@ -1146,11 +1290,20 @@ function openSettings(){
   $("settingsModal").classList.add("show");
 }
 $("btnSettings").onclick = openSettings;
+$("setCount").addEventListener("input", dimNameRows);
 $("setClose").onclick = ()=>$("settingsModal").classList.remove("show");
 $("setSave").onclick = ()=>{
   const oldHP = S.settings.bossHP;
-  S.settings.nameA = $("setNameA").value.trim() || "Class A";
-  S.settings.nameB = $("setNameB").value.trim() || "Class B";
+  const n = Math.min(8, Math.max(1, parseInt($("setCount").value,10) || 2));
+  if(R.cls && !CLASS_DEFS.slice(0,n).some(d=>d.id===R.cls)){
+    if(R.running) endSession(true);
+    R.cls = null;
+  }
+  S.settings.classCount = n;
+  for(const d of CLASS_DEFS){
+    const v = $("setName-" + d.id).value.trim();
+    S.classes[d.id].name = v || d.defName;
+  }
   S.settings.bossHP = Math.max(50, parseInt($("setHP").value,10) || 1000);
   S.settings.dmgPerMin = Math.max(1, parseInt($("setDmg").value,10) || 5);
   S.settings.heal = Math.max(0, parseInt($("setHeal").value,10) || 0);
@@ -1160,21 +1313,27 @@ $("setSave").onclick = ()=>{
   S.settings.mic = $("setMic").checked;
   $("threshold").value = S.settings.threshold;
   if(S.settings.bossHP !== oldHP && S.bossHP > S.settings.bossHP) S.bossHP = S.settings.bossHP;
+  picksSig = ""; standSig = ""; segSig = "";
   save(); render();
   $("settingsModal").classList.remove("show");
 };
 $("setWeek").onclick = ()=>{
-  const winner = S.dmg.A === S.dmg.B ? null : (S.dmg.A > S.dmg.B ? "A" : "B");
-  if(!winner){ alert("Damage is tied — no trophy to award yet."); return; }
-  S.trophies[winner]++;
-  const wname = winner==="A" ? S.settings.nameA : S.settings.nameB;
-  feed(winner, wname + " wins the week on damage (" + S.dmg.A + " to " + S.dmg.B + "). Trophy awarded!", "gold");
+  const act = activeDefs();
+  const sorted = act.slice().sort((x,y)=>S.classes[y.id].dmg - S.classes[x.id].dmg);
+  const top = sorted[0];
+  if(!top || S.classes[top.id].dmg === 0 || (sorted[1] && S.classes[sorted[1].id].dmg === S.classes[top.id].dmg)){
+    alert("No clear damage leader yet — no trophy to award."); return;
+  }
+  S.classes[top.id].trophies++;
+  const wname = clsName(top.id);
+  const lines = act.map(d=>clsName(d.id) + ": " + S.classes[d.id].dmg).join(" · ");
+  feed(top.id, wname + " wins the week on damage (" + lines + "). Trophy awarded!", "gold");
   $("settingsModal").classList.remove("show");
   $("bannerTitle").textContent = "WEEK WINNER!";
   $("bannerText").textContent = wname + " dealt the most damage to " + boss().name +
-    " (" + S.dmg.A + " to " + S.dmg.B + ") and takes the trophy.";
+    " (" + lines + ") and takes the trophy.";
   $("banner").classList.add("show");
-  confetti(winner==="A" ? "#38bdf8" : "#fb923c");
+  confetti(top.color);
   save(); render();
 };
 $("setExport").onclick = ()=>{
@@ -1190,9 +1349,12 @@ $("setImport").onchange = e=>{
   const r = new FileReader();
   r.onload = ()=>{
     try{
-      const data = JSON.parse(r.result);
-      if(!data.settings || !data.dmg) throw new Error("bad file");
-      S = data; dispHP = S.bossHP; shownDmg = {A:S.dmg.A, B:S.dmg.B};
+      let data = JSON.parse(r.result);
+      if(data && !data.ver && data.settings && data.dmg) data = migrate(data);
+      if(!data || !data.settings || !data.classes) throw new Error("bad file");
+      S = data; dispHP = S.bossHP;
+      shownDmg = {}; for(const d of CLASS_DEFS) shownDmg[d.id] = S.classes[d.id].dmg;
+      picksSig = ""; standSig = ""; segSig = "";
       save(); render();
       $("settingsModal").classList.remove("show");
     }catch(err){ alert("That file could not be read as a Boss Battle season."); }
@@ -1201,9 +1363,15 @@ $("setImport").onchange = e=>{
 };
 $("setReset").onclick = ()=>{
   if(confirm("Reset the whole season? Trophies, damage and history all go back to zero. Class names and settings stay.")){
-    const keep = S.settings;
-    S = freshState(); S.settings = keep; S.bossHP = keep.bossHP;
-    dispHP = S.bossHP; shownDmg = {A:0,B:0};
+    const keepSettings = S.settings;
+    const keepNames = {};
+    for(const d of CLASS_DEFS) keepNames[d.id] = S.classes[d.id].name;
+    S = freshState(); S.settings = keepSettings;
+    for(const d of CLASS_DEFS) S.classes[d.id].name = keepNames[d.id];
+    S.bossHP = keepSettings.bossHP;
+    dispHP = S.bossHP;
+    shownDmg = {}; for(const d of CLASS_DEFS) shownDmg[d.id] = 0;
+    picksSig = ""; standSig = ""; segSig = "";
     $("bossZone").classList.remove("dead");
     document.querySelectorAll(".fallpart").forEach(el=>el.classList.remove("fallpart"));
     save(); render();
