@@ -538,6 +538,7 @@
     <div class="levelwrap">
       <span class="mini">Room level</span>
       <div class="levelbar"><div class="levelfill" id="levelfill"></div><div class="levelmark" id="levelmark"></div></div>
+      <span class="mini" id="levelNum">0</span>
       <span class="mini" id="micState">mic off</span>
     </div>
     <div class="levelwrap">
@@ -813,22 +814,35 @@ function fireBeam(cls){
 
 /* ================= mic ================= */
 let analyser = null, micBuf = null, micLevel = 0, calibrating = null;
+let audioCtx = null, micMaxSeen = 0, micSince = 0, micNoteUntil = 0;
 async function initMic(){
-  if(analyser) return true;
+  if(analyser){
+    if(audioCtx && audioCtx.state === "suspended"){ try{ await audioCtx.resume(); }catch(e){} }
+    return true;
+  }
   try{
     const stream = await navigator.mediaDevices.getUserMedia({audio:true});
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx = ctx;
     const src = ctx.createMediaStreamSource(stream);
     analyser = ctx.createAnalyser(); analyser.fftSize = 512;
     micBuf = new Uint8Array(analyser.frequencyBinCount);
     src.connect(analyser);
-    $("micState").textContent = "mic listening (level only)";
+    if(ctx.state === "suspended"){ try{ await ctx.resume(); }catch(e){} }
+    micSince = Date.now(); micMaxSeen = 0;
+    $("micState").textContent = ctx.state === "running"
+      ? "mic listening (level only)"
+      : "mic connected — click anywhere on the page to wake it";
     return true;
   }catch(e){
     $("micState").textContent = "mic unavailable — use the TOO LOUD button";
     return false;
   }
 }
+/* Chrome parks the audio engine when it is created during the permission
+   prompt — wake it on any interaction so the mic never sits silently dead. */
+document.addEventListener("pointerdown", ()=>{ if(audioCtx && audioCtx.state === "suspended") audioCtx.resume(); });
+document.addEventListener("keydown", ()=>{ if(audioCtx && audioCtx.state === "suspended") audioCtx.resume(); });
 function readLevel(){
   if(!analyser) return 0;
   analyser.getByteFrequencyData(micBuf);
@@ -946,13 +960,23 @@ setInterval(()=>{
   micLevel = readLevel();
   $("levelfill").style.width = Math.min(100, micLevel/1.4) + "%";
   $("levelfill").style.background = micLevel > S.settings.threshold ? "#f87171" : "#4ade80";
+  if(micLevel > micMaxSeen) micMaxSeen = micLevel;
+  $("levelNum").textContent = Math.round(micLevel);
+  if(analyser && audioCtx && !calibrating && Date.now() > micNoteUntil){
+    if(audioCtx.state === "suspended")
+      $("micState").textContent = "mic paused by the browser — click anywhere on the page to wake it";
+    else if(micSince && Date.now() - micSince > 5000 && micMaxSeen < 1)
+      $("micState").textContent = "mic connected but hearing total silence — check the mic itself, or pick a different one in Chrome's settings for this site";
+    else
+      $("micState").textContent = "mic listening (level only)";
+  }
   if(calibrating){
     calibrating.samples.push(micLevel);
     if(Date.now() > calibrating.until){
       const avg = calibrating.samples.reduce((a,b)=>a+b,0) / Math.max(1, calibrating.samples.length);
       S.settings.threshold = Math.round(Math.min(115, Math.max(20, avg + 18)));
       $("threshold").value = S.settings.threshold;
-      calibrating = null; save();
+      calibrating = null; micNoteUntil = Date.now() + 6000; save();
       $("micState").textContent = "calibrated — loud line set to " + S.settings.threshold;
     }
   }
