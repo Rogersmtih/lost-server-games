@@ -535,6 +535,7 @@
   <!-- TEACHER STRIP -->
   <div class="teacher">
     <span class="lbl">TEACHER</span>
+    <button id="btnMicTest" style="background:#f59e0b; color:#1c1005; font-weight:700;">🎙 Test mic</button>
     <div class="levelwrap">
       <span class="mini">Room level</span>
       <div class="levelbar"><div class="levelfill" id="levelfill"></div><div class="levelmark" id="levelmark"></div></div>
@@ -1281,6 +1282,12 @@ $("threshold").oninput = e=>{
   S.settings.threshold = parseInt(e.target.value, 10); save();
 };
 setInterval(()=>{ $("levelmark").style.left = Math.min(99, S.settings.threshold/1.4) + "%"; }, 800);
+$("btnMicTest").onclick = async ()=>{
+  const ok = await initMic();
+  if(ok && !S.settings.mic){
+    S.settings.mic = true; $("setMic").checked = true; save();
+  }
+};
 $("btnCal").onclick = async ()=>{
   if(!analyser){ const ok = await initMic(); if(!ok) return; }
   calibrating = { samples:[], until: Date.now() + 5000 };
